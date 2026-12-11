@@ -4,25 +4,54 @@ import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 
 export default function Layout({ children }) {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
+  const isCreator = user?.account_type === "creator";
+  const identity = isCreator
+    ? user?.full_name || user?.email || "Creator"
+    : "Maya · Golden Hour Coffee";
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <Link to="/" className="flex items-baseline gap-2.5">
-            <span className="font-display text-[26px] leading-none tracking-tight text-foreground">
-              WalkIn
-            </span>
-            <span className="hidden font-mono text-[9px] uppercase tracking-[0.22em] text-muted-foreground sm:inline">
-              AI media buyer
-            </span>
-          </Link>
+          <div className="flex items-center gap-5">
+            <Link to={isCreator ? "/creator" : "/"} className="flex items-baseline gap-2.5">
+              <span className="font-display text-[26px] leading-none tracking-tight text-foreground">
+                WalkIn
+              </span>
+              <span className="hidden font-mono text-[9px] uppercase tracking-[0.22em] text-muted-foreground sm:inline">
+                {isCreator ? "Creator" : "AI media buyer"}
+              </span>
+            </Link>
 
-          <div className="flex items-center gap-2">
-            <span className="max-w-[210px] truncate text-xs text-muted-foreground sm:text-[13px]">
-              Maya · Golden Hour Coffee
+            {isCreator ? (
+              <nav className="flex items-center gap-4">
+                <Link
+                  to="/creator"
+                  className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground transition hover:text-foreground"
+                >
+                  Profile
+                </Link>
+                <Link
+                  to="/creator/inbox"
+                  className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground transition hover:text-foreground"
+                >
+                  Inbox
+                </Link>
+              </nav>
+            ) : null}
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <span className="hidden max-w-[180px] truncate text-xs text-muted-foreground sm:inline sm:text-[13px]">
+              {identity}
             </span>
+            <Link
+              to="/welcome"
+              className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground transition hover:text-foreground"
+            >
+              Switch
+            </Link>
             <Button
               variant="ghost"
               size="icon"

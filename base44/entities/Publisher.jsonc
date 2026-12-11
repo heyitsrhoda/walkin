@@ -7,18 +7,24 @@
       "type": "string",
       "description": "Name of the outlet or creator"
     },
+    "handle": {
+      "type": "string",
+      "description": "Social handle or newsletter slug, e.g. @sofiabakes"
+    },
     "type": {
       "type": "string",
       "description": "Kind of outlet",
       "enum": [
         "newsletter",
         "podcast",
-        "instagram"
+        "instagram",
+        "tiktok"
       ],
       "enumColors": [
         "blue",
         "purple",
-        "pink"
+        "pink",
+        "red"
       ]
     },
     "audience_description": {
@@ -39,11 +45,19 @@
     },
     "min_price": {
       "type": "number",
-      "description": "Lowest price per walk-in they will accept"
+      "description": "Lowest price per walk-in they will accept. Private: never returned to businesses."
     },
     "max_cap": {
       "type": "number",
       "description": "Most walk-ins they can deliver in a campaign"
+    },
+    "content_fee": {
+      "type": "number",
+      "description": "Guaranteed fee per post, in dollars"
+    },
+    "creator_signup": {
+      "type": "boolean",
+      "description": "True when the creator filled in this profile themselves"
     }
   },
   "required": [
@@ -56,21 +70,44 @@
     "max_cap"
   ],
   "rls": {
-    "read": {},
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
     "create": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "created_by_id": "{{user.id}}"
     },
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
     }
   }
 }

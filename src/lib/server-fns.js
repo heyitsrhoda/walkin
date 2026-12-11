@@ -7,6 +7,7 @@ import {
   normalizeDeal,
   pickPublishers,
   promoCode,
+  publicPublisher,
 } from "@/lib/negotiation.server";
 import {
   buildLivePrompt,
@@ -24,6 +25,13 @@ const money = (value) => {
   return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
 };
 
+const TYPE_WORDS = {
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  newsletter: "Newsletter",
+  podcast: "Podcast",
+};
+
 async function negotiateOne({ base44, publisher, request, run_id }) {
   const raw = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: buildNegotiationPrompt({ publisher, request }),
@@ -35,8 +43,10 @@ async function negotiateOne({ base44, publisher, request, run_id }) {
   const deal = await base44.entities.Deal.create({
     run_id,
     run_budget: request.budget,
+    business_name: request.business_name,
     publisher: publisher.name,
     publisher_id: publisher.id,
+    publisher_owner_id: publisher.created_by_id || null,
     messages: result.messages,
     final_price: result.final_price,
     cap: result.cap,
@@ -45,7 +55,7 @@ async function negotiateOne({ base44, publisher, request, run_id }) {
     promo_code: result.promo_code,
   });
 
-  return { ...deal, outlet: publisher };
+  return { ...deal, outlet: publicPublisher(publisher) };
 }
 
 export const findWalkins = createServerFn({ method: "POST" })
@@ -92,13 +102,13 @@ export const latestPlan = createServerFn({ method: "GET" })
     );
     const deals = runPage.items ?? runPage;
 
-    const pubPage = await base44.entities.Publisher.list({ limit: 100 });
+    const pubPage = await base44.asServiceRole.entities.Publisher.list({ limit: 100 });
     const byId = new Map((pubPage.items ?? pubPage).map((item) => [item.id, item]));
 
     return {
       run_id: latest.run_id,
       budget: Number(latest.run_budget) || 0,
-      deals: deals.map((deal) => ({ ...deal, outlet: byId.get(deal.publisher_id) ?? null })),
+      deals: deals.map((deal) => ({ ...deal, outlet: publicPublisher(byId.get(deal.publisher_id)) })),
     };
   });
 
@@ -159,8 +169,10 @@ export const liveTurn = createServerFn({ method: "POST" })
     const deal = await base44.entities.Deal.create({
       run_id: data.run_id || newRunId(),
       run_budget: data.budget || LIVE_BUDGET,
+      business_name: "Golden Hour Coffee",
       publisher: publisher.name,
       publisher_id: publisher.id,
+      publisher_owner_id: publisher.created_by_id || null,
       messages: thread,
       final_price: turn.price,
       cap: turn.cap,
@@ -178,6 +190,65 @@ export const liveTurn = createServerFn({ method: "POST" })
         cap: turn.cap,
         promo_code: deal.promo_code,
       },
-      deal: { ...deal, outlet: publisher },
+      deal: { ...deal, outlet: publicPublisher(publisher) },
     };
+  });
+
+const CreatorProfileInput = z.object({
+  name: z.string().trim().min(1).max(120),
+  handle: z.string().trim().min(1).max(60),
+  type: z.enum(["instagram", "tiktok", "newsletter", "podcast"]),
+  audience_size: z.number().int().positive().max(100000000),
+  neighborhood: z.string().trim().min(1).max(120),
+  content_fee: z.number().min(0).max(1000000),
+  asking_price: z.number().positive().max(1000),
+  min_price: z.number().min(0).max(1000),
+  max_cap: z.number().int().positive().max(100000),
+});
+
+async function ownedPublisher({ base44, userId }) {
+  const page = await base44.entities.Publisher.filter(
+    { created_by_id: userId, creator_signup: true },
+    { sort: "-updated_date", limit: 1 },
+  );
+  return (page.items ?? page)[0] ?? null;
+}
+
+export const myPublisher = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .handler(({ context }) =>
+    ownedPublisher({ base44: context.getBase44(), userId: context.user.id }),
+  );
+
+export const saveCreatorProfile = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(CreatorProfileInput)
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const existing = await ownedPublisher({ base44, userId: context.user.id });
+
+    const payload = {
+      ...data,
+      handle: data.handle.startsWith("@") ? data.handle : `@${data.handle}`,
+      audience_description: `${TYPE_WORDS[data.type]} audience in ${data.neighborhood}`,
+      creator_signup: true,
+    };
+
+    if (existing) return base44.entities.Publisher.update(existing.id, payload);
+    return base44.entities.Publisher.create(payload);
+  });
+
+export const creatorInbox = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const publisher = await ownedPublisher({ base44, userId: context.user.id });
+    if (!publisher) return { publisher: null, deals: [] };
+
+    const page = await base44.entities.Deal.filter(
+      { publisher_id: publisher.id },
+      { sort: "-created_date", limit: 50 },
+    );
+
+    return { publisher, deals: page.items ?? page };
   });

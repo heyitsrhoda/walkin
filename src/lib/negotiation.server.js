@@ -48,7 +48,8 @@ export function pickPublishers(publishers, request) {
   const score = (publisher) => {
     const sameHood = String(publisher.neighborhood || "").trim().toLowerCase() === hood ? 2 : 0;
     const affordable = target > 0 && Number(publisher.asking_price) <= target ? 1 : 0;
-    return sameHood + affordable;
+    const signedUp = publisher.creator_signup ? 4 : 0;
+    return signedUp + sameHood + affordable;
   };
 
   const ranked = publishers
@@ -171,3 +172,19 @@ export function normalizeDeal({ raw, publisher, request }) {
     promo_code: cleanCode(raw?.promo_code) || promoCode(publisher.name),
   };
 }
+
+// What a business is allowed to see about an outlet: never the floor price.
+export const publicPublisher = (publisher) =>
+  publisher
+    ? {
+        id: publisher.id,
+        name: publisher.name,
+        handle: publisher.handle || "",
+        type: publisher.type,
+        audience_description: publisher.audience_description || "",
+        audience_size: publisher.audience_size,
+        neighborhood: publisher.neighborhood,
+        asking_price: publisher.asking_price,
+        max_cap: publisher.max_cap,
+      }
+    : null;

@@ -3,6 +3,18 @@
   "name": "User",
   "description": "App user, with the business brief WalkIn negotiates on behalf of.",
   "properties": {
+    "account_type": {
+      "type": "string",
+      "description": "Which side of WalkIn this person uses",
+      "enum": [
+        "business",
+        "creator"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ]
+    },
     "business_name": {
       "type": "string",
       "description": "Name of the restaurant or caf\u00e9"

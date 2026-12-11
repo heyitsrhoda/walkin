@@ -14,6 +14,7 @@ export const TYPE_LABEL = {
   newsletter: "Newsletter",
   podcast: "Podcast",
   instagram: "Instagram creator",
+  tiktok: "TikTok creator",
 };
 
 export const typeLabel = (type) => TYPE_LABEL[type] || type;

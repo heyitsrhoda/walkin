@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export default function MessageThread({ messages = [], publisherName }) {
+export default function MessageThread({ messages = [], publisherName, publisherLabel }) {
   return (
     <ol className="space-y-4">
       {messages.map((message, index) => {
@@ -11,7 +11,7 @@ export default function MessageThread({ messages = [], publisherName }) {
             className={cn("flex flex-col", isBuyer ? "items-end" : "items-start")}
           >
             <p className="mb-1 px-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
-              {isBuyer ? "WalkIn agent" : `${publisherName} agent`}
+              {isBuyer ? "WalkIn agent" : publisherLabel || `${publisherName} agent`}
             </p>
             <div
               className={cn(

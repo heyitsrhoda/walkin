@@ -11,6 +11,10 @@
       "type": "number",
       "description": "The budget the business set for this run, in dollars"
     },
+    "business_name": {
+      "type": "string",
+      "description": "Business the agent negotiated for"
+    },
     "publisher": {
       "type": "string",
       "description": "Outlet name at the time of the deal"
@@ -18,6 +22,10 @@
     "publisher_id": {
       "type": "string",
       "description": "Publisher record this deal was negotiated with"
+    },
+    "publisher_owner_id": {
+      "type": "string",
+      "description": "User id of the creator who owns the publisher profile, when it has one"
     },
     "messages": {
       "type": "array",
@@ -80,6 +88,9 @@
       "$or": [
         {
           "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.publisher_owner_id": "{{user.id}}"
         },
         {
           "user_condition": {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { findWalkins, latestPlan } from "@/lib/server-fns";
 import BriefBox from "@/components/walkin/BriefBox";
@@ -7,6 +7,11 @@ import DealCard from "@/components/walkin/DealCard";
 import PlanSummary from "@/components/walkin/PlanSummary";
 
 export const Route = createFileRoute("/_authed/")({
+  beforeLoad: ({ context }) => {
+    const type = context.user?.account_type;
+    if (!type) throw redirect({ to: "/welcome" });
+    if (type === "creator") throw redirect({ to: "/creator" });
+  },
   head: () => ({ meta: [{ title: "WalkIn — Stop buying views. Buy walk-ins." }] }),
   component: HomePage,
 });
