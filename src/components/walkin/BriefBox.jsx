@@ -66,9 +66,9 @@ export default function BriefBox({ onSubmit, pending }) {
               </span>
               <Input
                 type="number"
-                inputMode="decimal"
-                min="1"
-                step="50"
+                inputMode="numeric"
+                min="0"
+                step="1"
                 value={budget}
                 onChange={(event) => setBudget(event.target.value)}
                 className="h-11 rounded-xl pl-7 tabular-nums"
@@ -87,8 +87,8 @@ export default function BriefBox({ onSubmit, pending }) {
               <Input
                 type="number"
                 inputMode="decimal"
-                min="0.25"
-                step="0.25"
+                min="0"
+                step="any"
                 value={maxPrice}
                 onChange={(event) => setMaxPrice(event.target.value)}
                 className="h-11 rounded-xl pl-7 tabular-nums"
