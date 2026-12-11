@@ -3,7 +3,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { dealLedger } from "@/lib/server-fns";
-import PayoutSummary from "@/components/walkin/PayoutSummary";
 import { TAKE_RATE, cash, netOf, spendOf, takeOf } from "@/lib/fees";
 
 const TZ = "America/New_York";
@@ -52,7 +51,7 @@ function Stat({ label, value }) {
   );
 }
 
-export default function WalkInLedger({ deal, viewer = "business" }) {
+export default function WalkInLedger({ deal }) {
   const fetchLedger = useServerFn(dealLedger);
   const { data, isLoading } = useQuery({
     queryKey: ["ledger", deal.id],
@@ -62,7 +61,6 @@ export default function WalkInLedger({ deal, viewer = "business" }) {
   const cap = Number(deal.cap) || 0;
   const price = Number(deal.final_price) || 0;
   const business = deal.business_name || "Golden Hour Coffee";
-  const creator = viewer === "creator";
 
   // Oldest first, so walk-in #1 sits at the top of the sheet like a real log.
   const rows = [...(data?.walk_ins ?? [])].reverse();
@@ -88,7 +86,7 @@ export default function WalkInLedger({ deal, viewer = "business" }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
-            {creator ? "My walk-ins" : "Walk-in Sheet"}
+            Walk-in Sheet
           </p>
           <p className="mt-1 text-[12px] text-muted-foreground">
             {deal.publisher} · {business}
@@ -108,19 +106,15 @@ export default function WalkInLedger({ deal, viewer = "business" }) {
 
       <div className="mt-3 grid grid-cols-3 gap-2">
         <Stat label="Walk-ins so far" value={`${counted} / ${cap || "—"}`} />
-        <Stat label={creator ? "Earned so far" : "Paid so far"} value={cash(total)} />
+        <Stat label="Paid so far" value={cash(total)} />
         <Stat label="Max possible" value={cash(max)} />
       </div>
 
-      {creator ? (
-        <PayoutSummary deal={deal} walkIns={counted} />
-      ) : (
-        <p className="mt-3 text-[12.5px] leading-relaxed text-foreground">
-          You've paid <span className="font-medium tabular-nums">{cash(total)}</span> for {counted}{" "}
-          real customer{counted === 1 ? "" : "s"} ·{" "}
-          <span className="font-medium tabular-nums">{cash(perCustomer)}</span> per customer.
-        </p>
-      )}
+      <p className="mt-3 text-[12.5px] leading-relaxed text-foreground">
+        You've paid <span className="font-medium tabular-nums">{cash(total)}</span> for {counted}{" "}
+        real customer{counted === 1 ? "" : "s"} ·{" "}
+        <span className="font-medium tabular-nums">{cash(perCustomer)}</span> per customer.
+      </p>
 
       {isLoading ? (
         <p className="mt-3 text-[12px] text-muted-foreground">Loading walk-ins…</p>
@@ -156,12 +150,6 @@ export default function WalkInLedger({ deal, viewer = "business" }) {
           No walk-ins yet. Every visit the business confirms lands here.
         </p>
       )}
-
-      {creator ? (
-        <p className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground">
-          🔒 Walk-ins are confirmed only by the business. You and {business} see the same record.
-        </p>
-      ) : null}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import DealTerms from "@/components/walkin/DealTerms";
 import DealApproval from "@/components/walkin/DealApproval";
 import PaymentRecord from "@/components/walkin/PaymentRecord";
 import PromoCodeCard from "@/components/walkin/PromoCodeCard";
-import WalkInLedger from "@/components/walkin/WalkInLedger";
+import CreatorWalkIns from "@/components/walkin/CreatorWalkIns";
 import { STATUS_TONE, price, shortDate } from "@/lib/format";
 
 export default function InboxDeal({ deal, publisherName }) {
@@ -34,7 +34,7 @@ export default function InboxDeal({ deal, publisherName }) {
           <div className="mt-4">
             <PromoCodeCard deal={deal} />
           </div>
-          <WalkInLedger deal={deal} viewer="creator" />
+          <CreatorWalkIns deal={deal} />
         </div>
       ) : null}
 
