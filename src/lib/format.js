@@ -19,6 +19,16 @@ export const TYPE_LABEL = {
 
 export const typeLabel = (type) => TYPE_LABEL[type] || type;
 
+export const dealTotal = (deal) =>
+  (Number(deal.content_fee) || 0) + (Number(deal.final_price) || 0) * (Number(deal.cap) || 0);
+
+export const STATUS_TONE = {
+  "Waiting for approval": "border-accent/40 bg-accent/10 text-accent",
+  Active: "border-primary bg-primary text-primary-foreground",
+  Declined: "border-border bg-secondary text-muted-foreground",
+  Rejected: "border-border bg-secondary text-muted-foreground",
+};
+
 export const shortDate = (value) => {
   if (!value) return "";
   const date = new Date(value);

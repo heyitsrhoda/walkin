@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { creatorInbox } from "@/lib/server-fns";
 import { Button } from "@/components/ui/button";
@@ -10,12 +11,23 @@ export const Route = createFileRoute("/_authed/creator/inbox")({
     if (type !== "creator") throw redirect({ to: "/" });
   },
   loader: () => creatorInbox(),
+  validateSearch: (search) => ({
+    deal: typeof search.deal === "string" ? search.deal : undefined,
+  }),
   head: () => ({ meta: [{ title: "WalkIn — Deals inbox" }] }),
   component: InboxPage,
 });
 
 function InboxPage() {
   const { publisher, deals } = Route.useLoaderData();
+  const { deal: focusDeal } = Route.useSearch();
+
+  useEffect(() => {
+    if (!focusDeal) return;
+    document
+      .getElementById(`deal-${focusDeal}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focusDeal]);
 
   return (
     <div className="space-y-9">
@@ -46,7 +58,9 @@ function InboxPage() {
       ) : deals.length ? (
         <div className="space-y-5">
           {deals.map((deal) => (
-            <InboxDeal key={deal.id} deal={deal} publisherName={publisher.name} />
+            <div key={deal.id} id={`deal-${deal.id}`}>
+              <InboxDeal deal={deal} publisherName={publisher.name} />
+            </div>
           ))}
         </div>
       ) : (

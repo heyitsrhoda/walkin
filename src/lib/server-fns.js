@@ -3,12 +3,14 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import {
   buildNegotiationPrompt,
+  DEFAULT_PERK,
   NEGOTIATION_SCHEMA,
   normalizeDeal,
   pickPublishers,
   promoCode,
   publicPublisher,
 } from "@/lib/negotiation.server";
+import { notifyOutcome, notifyPendingDeals } from "@/lib/deal-notify.server";
 import {
   buildLivePrompt,
   LIVE_BUDGET,
@@ -48,8 +50,11 @@ async function negotiateOne({ base44, publisher, request, run_id }) {
     publisher_id: publisher.id,
     publisher_owner_id: publisher.created_by_id || null,
     messages: result.messages,
+    content_fee: result.content_fee,
     final_price: result.final_price,
     cap: result.cap,
+    max_total: result.max_total,
+    perk: result.perk,
     status: result.status,
     reason: result.reason,
     promo_code: result.promo_code,
@@ -83,6 +88,9 @@ export const findWalkins = createServerFn({ method: "POST" })
     const deals = await Promise.all(
       picks.map((publisher) => negotiateOne({ base44, publisher, request: data, run_id })),
     );
+
+    // Both sides hear about every deal that passed the guardrails.
+    await notifyPendingDeals({ base44, deals, businessUserId: context.user.id });
 
     return { run_id, budget: data.budget, deals };
   });
@@ -152,7 +160,12 @@ export const liveTurn = createServerFn({ method: "POST" })
     }
 
     // The app, not the model, decides whether the price is acceptable.
-    if (turn.price > LIVE_MAX_PRICE) {
+    const contentFee = Math.max(0, Number(publisher.content_fee) || 0);
+    const affordable =
+      turn.price > 0 ? Math.floor((LIVE_BUDGET - contentFee) / turn.price) : turn.cap;
+    const cap = Math.max(0, Math.min(turn.cap, affordable));
+
+    if (turn.price > LIVE_MAX_PRICE || cap < 1) {
       return {
         reply: turn.reply,
         stance: "agreed",
@@ -174,11 +187,15 @@ export const liveTurn = createServerFn({ method: "POST" })
       publisher_id: publisher.id,
       publisher_owner_id: publisher.created_by_id || null,
       messages: thread,
+      content_fee: contentFee,
       final_price: turn.price,
-      cap: turn.cap,
-      status: "Approved",
-      reason: `Live negotiation: ${money(turn.price)} per walk-in for up to ${turn.cap} walk-ins.`,
-      promo_code: promoCode(publisher.name),
+      cap,
+      max_total: Math.round((contentFee + turn.price * cap) * 100) / 100,
+      perk: DEFAULT_PERK,
+      status: "Waiting for approval",
+      creator_approved: true,
+      reason: `Live negotiation: ${money(turn.price)} per walk-in for up to ${cap} walk-ins, plus a ${money(contentFee)} content fee.`,
+      promo_code: "",
     });
 
     return {
@@ -187,8 +204,9 @@ export const liveTurn = createServerFn({ method: "POST" })
       outcome: {
         status: "approved",
         price: turn.price,
-        cap: turn.cap,
-        promo_code: deal.promo_code,
+        cap,
+        content_fee: contentFee,
+        max_total: deal.max_total,
       },
       deal: { ...deal, outlet: publicPublisher(publisher) },
     };
@@ -251,4 +269,54 @@ export const creatorInbox = createServerFn({ method: "GET" })
     );
 
     return { publisher, deals: page.items ?? page };
+  });
+
+// Both sides approve or decline. The app, not the model, decides the status.
+export const decideDeal = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      deal_id: z.string().min(1).max(64),
+      decision: z.enum(["approve", "decline"]),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const deal = await base44.asServiceRole.entities.Deal.get(data.deal_id);
+    const userId = context.user.id;
+
+    const asBusiness = deal.created_by_id === userId;
+    const asCreator = deal.publisher_owner_id === userId;
+    if (!asBusiness && !asCreator) {
+      throw Object.assign(new Error("This deal isn't yours to decide."), { status: 403 });
+    }
+
+    if (deal.status !== "Waiting for approval") return deal;
+
+    const approved = data.decision === "approve";
+    const patch = {};
+    if (asBusiness) patch.business_approved = approved;
+    if (asCreator) patch.creator_approved = approved;
+
+    const businessOk = patch.business_approved ?? deal.business_approved;
+    const creatorOk = patch.creator_approved ?? deal.creator_approved;
+
+    let status = "Waiting for approval";
+    if (businessOk === false || creatorOk === false) status = "Declined";
+    else if (businessOk === true && creatorOk === true) status = "Active";
+
+    const update = { ...patch, status };
+    if (status === "Active" && !deal.promo_code) update.promo_code = promoCode(deal.publisher);
+    if (status === "Declined") {
+      update.reason = `${approved ? "The other side declined" : "You declined"} this deal. ${deal.reason || ""}`
+        .trim()
+        .slice(0, 500);
+    }
+
+    const updated = await base44.asServiceRole.entities.Deal.update(deal.id, update);
+    if (status !== "Waiting for approval") {
+      await notifyOutcome({ base44, deal: updated, actorId: userId });
+    }
+
+    return updated;
   });

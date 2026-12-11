@@ -1,7 +1,7 @@
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { price, spend } from "@/lib/format";
+import { dealTotal, price, spend } from "@/lib/format";
 
 function Metric({ label, value, note }) {
   return (
@@ -16,12 +16,10 @@ function Metric({ label, value, note }) {
 }
 
 export default function PlanSummary({ deals = [], budget = 0 }) {
-  const approved = deals.filter((deal) => deal.status === "Approved");
-  const maxSpend = approved.reduce(
-    (sum, deal) => sum + (Number(deal.final_price) || 0) * (Number(deal.cap) || 0),
-    0,
-  );
-  const savings = approved.reduce(
+  const active = deals.filter((deal) => deal.status === "Active");
+  const waiting = deals.filter((deal) => deal.status === "Waiting for approval").length;
+  const maxSpend = active.reduce((sum, deal) => sum + dealTotal(deal), 0);
+  const savings = active.reduce(
     (sum, deal) =>
       sum +
       Math.max(
@@ -51,17 +49,15 @@ export default function PlanSummary({ deals = [], budget = 0 }) {
         Where your money goes
       </h2>
 
-      {approved.length ? (
+      {active.length ? (
         <ul className="mt-6 divide-y divide-border/60 border-y border-border/60">
-          {approved.map((deal) => (
-            <li
-              key={deal.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-4"
-            >
+          {active.map((deal) => (
+            <li key={deal.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
               <div>
                 <p className="text-sm font-medium text-foreground">{deal.publisher}</p>
                 <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-                  {price(deal.final_price)} × up to {deal.cap} walk-ins · {spend(deal.final_price * deal.cap)}
+                  {spend(deal.content_fee)} fee + {price(deal.final_price)} × up to {deal.cap} ·{" "}
+                  {spend(dealTotal(deal))}
                 </p>
               </div>
               <div className="flex items-center gap-2 rounded-xl border border-dashed border-border bg-secondary/60 px-3.5 py-2">
@@ -83,8 +79,9 @@ export default function PlanSummary({ deals = [], budget = 0 }) {
         </ul>
       ) : (
         <p className="mt-5 text-[13.5px] leading-relaxed text-muted-foreground">
-          Nobody said yes at your price this round. Raise the max per walk-in and your buyer will try
-          again.
+          {waiting
+            ? "Deals are agreed and waiting. Approve yours above: they go live once the creator approves too."
+            : "Nobody said yes at your price this round. Raise the max per walk-in and your buyer will try again."}
         </p>
       )}
 
@@ -92,9 +89,13 @@ export default function PlanSummary({ deals = [], budget = 0 }) {
         <Metric
           label="Max spend"
           value={spend(maxSpend)}
-          note={`${approved.length} deal${approved.length === 1 ? "" : "s"} closed`}
+          note={`${active.length} active · ${waiting} awaiting approval`}
         />
-        <Metric label="Budget" value={spend(budget)} note={`${spend(Math.max(0, budget - maxSpend))} uncommitted`} />
+        <Metric
+          label="Budget"
+          value={spend(budget)}
+          note={`${spend(Math.max(0, budget - maxSpend))} uncommitted`}
+        />
         <Metric label="Below their asks" value={spend(savings)} note="What your buyer talked off" />
       </div>
 
@@ -103,7 +104,8 @@ export default function PlanSummary({ deals = [], budget = 0 }) {
           <div className="h-full rounded-full bg-accent" style={{ width: `${share}%` }} />
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-          You're only charged when a neighbor redeems a code at the door.
+          You're only charged when a neighbor redeems a code at the door. The content fee is paid once
+          per post.
         </p>
       </div>
     </section>

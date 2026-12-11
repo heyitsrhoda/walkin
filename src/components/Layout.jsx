@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
+import NotificationBell from "@/components/NotificationBell";
 
 export default function Layout({ children }) {
   const { logout, user } = useAuth();
@@ -43,6 +44,7 @@ export default function Layout({ children }) {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <NotificationBell />
             <span className="hidden max-w-[180px] truncate text-xs text-muted-foreground sm:inline sm:text-[13px]">
               {identity}
             </span>

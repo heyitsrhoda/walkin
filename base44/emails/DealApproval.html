@@ -1,0 +1,92 @@
+<mjml>
+  <mj-head>
+    <mj-title>A deal is waiting for your approval</mj-title>
+    <mj-preview>{{business_name}} × {{creator_name}}: {{price_per_walkin}} per walk-in plus a {{content_fee}} content fee.</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Inter, Helvetica, Arial, sans-serif" />
+      <mj-section background-color="#ffffff" padding="0 36px" />
+      <mj-text color="#000000" font-size="15px" line-height="1.6" padding="0" />
+      <mj-button background-color="#000000" color="#ffffff" border-radius="4px" font-weight="600" font-size="14px" inner-padding="13px 26px" />
+      <mj-class name="h" font-family="Instrument Serif, Georgia, serif" font-weight="400" />
+      <mj-class name="muted" color="#6b7280" font-size="13px" />
+      <mj-class name="label" color="#6b7280" font-size="13px" />
+      <mj-class name="value" color="#000000" font-size="13px" font-weight="600" align="right" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f6f7f9">
+    <mj-section background-color="#111111" padding="20px 36px">
+      <mj-column>
+        <mj-image src="https://media.base44.com/images/public/6b1c0a4c6ad2a9348acc5549/7d7b6b340d14b48a130a0e95f18034e7_logo.png" alt="WalkIn" width="34px" align="left" padding="0" />
+        <mj-text color="#ffffff" font-family="Instrument Serif, Georgia, serif" font-size="20px" padding="8px 0 0">WalkIn</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="40px 36px 8px">
+      <mj-column>
+        <mj-text mj-class="h" font-size="34px" line-height="1.1" padding="0">
+          A deal is waiting, {{first_name}}.
+        </mj-text>
+        <mj-text mj-class="muted" padding="12px 0 0">
+          {{role_line}} The agents finished negotiating and the app checked every guardrail. It goes live only when both sides approve.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="20px 36px 0">
+      <mj-column background-color="#ffffff" border="1px solid #e5e7eb" border-radius="4px" padding="24px 24px 8px">
+        <mj-text font-size="17px" font-weight="600" padding="0 0 14px">
+          {{business_name}} × {{creator_name}}
+        </mj-text>
+        <mj-table cellpadding="0" cellspacing="0" width="100%">
+          <tr>
+            <td style="padding:7px 0;border-bottom:1px solid #f1f2f4;color:#6b7280;font-size:13px;font-family:Inter,Helvetica,Arial,sans-serif;">Content fee (paid regardless)</td>
+            <td align="right" style="padding:7px 0;border-bottom:1px solid #f1f2f4;color:#000000;font-size:13px;font-weight:600;font-family:Inter,Helvetica,Arial,sans-serif;">{{content_fee}}</td>
+          </tr>
+          <tr>
+            <td style="padding:7px 0;border-bottom:1px solid #f1f2f4;color:#6b7280;font-size:13px;font-family:Inter,Helvetica,Arial,sans-serif;">Price per walk-in</td>
+            <td align="right" style="padding:7px 0;border-bottom:1px solid #f1f2f4;color:#000000;font-size:13px;font-weight:600;font-family:Inter,Helvetica,Arial,sans-serif;">{{price_per_walkin}}</td>
+          </tr>
+          <tr>
+            <td style="padding:7px 0;border-bottom:1px solid #f1f2f4;color:#6b7280;font-size:13px;font-family:Inter,Helvetica,Arial,sans-serif;">Walk-in cap</td>
+            <td align="right" style="padding:7px 0;border-bottom:1px solid #f1f2f4;color:#000000;font-size:13px;font-weight:600;font-family:Inter,Helvetica,Arial,sans-serif;">{{cap}} walk-ins</td>
+          </tr>
+          <tr>
+            <td style="padding:7px 0;border-bottom:1px solid #f1f2f4;color:#6b7280;font-size:13px;font-family:Inter,Helvetica,Arial,sans-serif;">Perk at the door</td>
+            <td align="right" style="padding:7px 0;border-bottom:1px solid #f1f2f4;color:#000000;font-size:13px;font-weight:600;font-family:Inter,Helvetica,Arial,sans-serif;">{{perk}}</td>
+          </tr>
+          <tr>
+            <td style="padding:12px 0 0;color:#000000;font-size:14px;font-weight:600;font-family:Inter,Helvetica,Arial,sans-serif;">Max total cost</td>
+            <td align="right" style="padding:12px 0 0;color:#000000;font-size:16px;font-weight:700;font-family:Inter,Helvetica,Arial,sans-serif;">{{max_total}}</td>
+          </tr>
+        </mj-table>
+        <mj-spacer height="18px" />
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="24px 36px 0">
+      <mj-column width="50%">
+        <mj-button href="{{approve_url}}" align="left" padding="0">Approve</mj-button>
+      </mj-column>
+      <mj-column width="50%">
+        <mj-button href="{{decline_url}}" align="right" background-color="#ffffff" color="#000000" border="1px solid #e5e7eb" padding="0">Decline</mj-button>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="16px 36px 0">
+      <mj-column>
+        <mj-text mj-class="muted" font-size="12px" padding="0">
+          Both buttons open the deal in WalkIn, where one tap confirms your answer. If you're not signed in yet, use {{first_name}}'s usual email and we'll take you straight there.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="28px 36px 40px">
+      <mj-column>
+        <mj-divider border-color="#e5e7eb" padding="0 0 18px" />
+        <mj-text mj-class="muted" font-size="12px" padding="0">
+          WalkIn · Stop buying views. Buy walk-ins. · Park Slope, Brooklyn
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

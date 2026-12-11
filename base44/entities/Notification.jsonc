@@ -1,0 +1,82 @@
+{
+  "type": "object",
+  "name": "Notification",
+  "description": "In-app notification for a deal that needs a decision, written by the server for one recipient.",
+  "properties": {
+    "recipient_id": {
+      "type": "string",
+      "description": "User id this notification belongs to"
+    },
+    "deal_id": {
+      "type": "string",
+      "description": "Deal this notification is about"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "deal_offer",
+        "deal_active",
+        "deal_declined"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "red"
+      ],
+      "description": "What happened"
+    },
+    "title": {
+      "type": "string",
+      "description": "One line headline"
+    },
+    "body": {
+      "type": "string",
+      "description": "Deal summary: business, creator, content fee, price per walk-in, cap, perk, max total"
+    },
+    "read": {
+      "type": "boolean",
+      "default": false,
+      "description": "True once the recipient opened it"
+    }
+  },
+  "required": [
+    "recipient_id",
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.recipient_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "$or": [
+        {
+          "data.recipient_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -19,14 +19,11 @@ function Outcome({ outcome }) {
     return (
       <div className="rounded-2xl border border-border/80 bg-card p-5">
         <p className="text-sm font-medium text-foreground">
-          ✅ Deal: {money(outcome.price)} per walk-in
+          ✅ Agreed: {money(outcome.price)} per walk-in
         </p>
         <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-          Up to {outcome.cap} walk-ins, code{" "}
-          <span className="font-mono text-[12px] tracking-[0.06em] text-foreground">
-            {outcome.promo_code}
-          </span>{" "}
-          — added to Your Plan.
+          Up to {outcome.cap} walk-ins, plus a {money(outcome.content_fee)} content fee. The app
+          checked the guardrails. It goes Active once Maya approves.
         </p>
       </div>
     );

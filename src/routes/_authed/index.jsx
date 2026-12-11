@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { findWalkins, latestPlan } from "@/lib/server-fns";
@@ -12,6 +12,9 @@ export const Route = createFileRoute("/_authed/")({
     if (!type) throw redirect({ to: "/welcome" });
     if (type === "creator") throw redirect({ to: "/creator" });
   },
+  validateSearch: (search) => ({
+    deal: typeof search.deal === "string" ? search.deal : undefined,
+  }),
   head: () => ({ meta: [{ title: "WalkIn — Stop buying views. Buy walk-ins." }] }),
   component: HomePage,
 });
@@ -20,6 +23,14 @@ function HomePage() {
   const { data: saved } = useQuery({ queryKey: ["plan", "latest"], queryFn: () => latestPlan() });
   const [fresh, setFresh] = useState(null);
   const [liveDeals, setLiveDeals] = useState([]);
+  const { deal: focusDeal } = Route.useSearch();
+
+  useEffect(() => {
+    if (!focusDeal) return;
+    document
+      .getElementById(`deal-${focusDeal}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focusDeal]);
 
   const mutation = useMutation({
     mutationFn: (payload) => findWalkins({ data: payload }),
@@ -29,9 +40,13 @@ function HomePage() {
     },
   });
 
-  const plan = fresh ?? saved ?? null;
+  // Once an approval lands, the saved run carries newer statuses than the run we just negotiated.
+  const plan = fresh && saved?.run_id !== fresh.run_id ? fresh : (saved ?? fresh);
   const runDeals = plan?.deals ?? [];
   const deals = [...runDeals, ...liveDeals];
+  const pending = runDeals.filter(
+    (deal) => deal.status === "Waiting for approval" && !deal.business_approved,
+  ).length;
 
   const addLiveDeal = (deal) =>
     setLiveDeals((prev) => (prev.some((item) => item.id === deal.id) ? prev : [...prev, deal]));
@@ -84,22 +99,48 @@ function HomePage() {
                   Three outlets, three answers
                 </h2>
               </div>
-              <p className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                {runDeals.filter((deal) => deal.status === "Approved").length} of {runDeals.length}{" "}
-                closed
-              </p>
+              <div className="shrink-0 text-right">
+                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                  {runDeals.filter((deal) => deal.status === "Active").length} of {runDeals.length}{" "}
+                  active
+                </p>
+                {pending ? (
+                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-accent">
+                    {pending} need your approval
+                  </p>
+                ) : null}
+              </div>
             </div>
 
             {runDeals.map((deal) => (
-              <DealCard
-                key={deal.id}
-                deal={deal}
-                runId={plan?.run_id}
-                budget={plan?.budget ?? 0}
-                onLiveDeal={addLiveDeal}
-              />
+              <div key={deal.id} id={`deal-${deal.id}`}>
+                <DealCard
+                  deal={deal}
+                  runId={plan?.run_id}
+                  budget={plan?.budget ?? 0}
+                  onLiveDeal={addLiveDeal}
+                />
+              </div>
             ))}
           </section>
+
+          {liveDeals.length ? (
+            <section className="space-y-5">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                Live calls
+              </p>
+              {liveDeals.map((deal) => (
+                <div key={deal.id} id={`deal-${deal.id}`}>
+                  <DealCard
+                    deal={deal}
+                    runId={plan?.run_id}
+                    budget={plan?.budget ?? 0}
+                    onLiveDeal={addLiveDeal}
+                  />
+                </div>
+              ))}
+            </section>
+          ) : null}
 
           <PlanSummary deals={deals} budget={plan?.budget ?? 0} />
         </>

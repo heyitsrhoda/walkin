@@ -1,7 +1,7 @@
 {
   "type": "object",
   "name": "Deal",
-  "description": "A negotiated placement with a local outlet, paid per walk-in.",
+  "description": "A negotiated placement with a local outlet: a guaranteed content fee plus a price per walk-in with a cap. Active only when both the business and the creator approve.",
   "properties": {
     "run_id": {
       "type": "string",
@@ -50,25 +50,49 @@
         ]
       }
     },
+    "content_fee": {
+      "type": "number",
+      "description": "Guaranteed fee per post, paid regardless of walk-ins"
+    },
     "final_price": {
       "type": "number",
       "description": "Agreed price per walk-in, in dollars"
     },
     "cap": {
       "type": "number",
-      "description": "Agreed number of walk-ins"
+      "description": "Agreed maximum number of walk-ins"
+    },
+    "max_total": {
+      "type": "number",
+      "description": "Most this deal can cost: content fee plus price per walk-in times the cap"
+    },
+    "perk": {
+      "type": "string",
+      "description": "What a customer gets at the door when they redeem the code"
     },
     "status": {
       "type": "string",
-      "description": "Outcome of the negotiation",
+      "description": "Waiting for approval until both sides agree; Active once both approve",
       "enum": [
-        "Approved",
+        "Waiting for approval",
+        "Active",
+        "Declined",
         "Rejected"
       ],
       "enumColors": [
+        "yellow",
         "green",
-        "red"
+        "red",
+        "gray"
       ]
+    },
+    "business_approved": {
+      "type": "boolean",
+      "description": "Set when the business approves or declines"
+    },
+    "creator_approved": {
+      "type": "boolean",
+      "description": "Set when the creator approves or declines"
     },
     "reason": {
       "type": "string",
@@ -76,7 +100,7 @@
     },
     "promo_code": {
       "type": "string",
-      "description": "Redemption code customers use at the door"
+      "description": "Redemption code customers use at the door, assigned when the deal goes Active"
     }
   },
   "required": [
