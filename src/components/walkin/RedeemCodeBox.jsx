@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { redeemWalkIn } from "@/lib/server-fns";
 
 const MESSAGE = {
+  forbidden: "Only Golden Hour Coffee staff can confirm walk-ins.",
   not_found: "Code not found.",
   inactive: "That code isn't active yet. Only active deals can be redeemed.",
   cap_reached: "Cap reached: this walk-in won't be charged.",

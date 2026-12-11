@@ -10,6 +10,7 @@ import RedeemCodeBox from "@/components/walkin/RedeemCodeBox";
 import WalkInLedger from "@/components/walkin/WalkInLedger";
 
 const REASONS = {
+  forbidden: "Only Golden Hour Coffee staff can confirm walk-ins.",
   not_found: "That code doesn't exist.",
   inactive: "Only active deals can be redeemed.",
   cap_reached: "Cap reached. This walk-in isn't charged.",

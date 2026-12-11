@@ -45,7 +45,7 @@ function Stat({ label, value }) {
       <p className="font-mono text-[8px] uppercase leading-tight tracking-[0.12em] text-muted-foreground">
         {label}
       </p>
-      <p className="mt-1.5 font-display text-xl leading-none tracking-tight text-foreground tabular-nums">
+      <p className="mt-1.5 font-display text-[22px] leading-none tracking-tight text-foreground tabular-nums">
         {value}
       </p>
     </div>
@@ -107,12 +107,9 @@ export default function WalkInLedger({ deal, viewer = "business" }) {
       </div>
 
       <div className="mt-3 grid grid-cols-3 gap-2">
-        <Stat label="Walk-ins" value={`${counted} / ${cap || "—"}`} />
-        <Stat
-          label={creator ? "You receive" : "You've paid"}
-          value={cash(creator ? netOf(total) : total)}
-        />
-        <Stat label={creator ? "Max you can earn" : "Max possible"} value={cash(creator ? netOf(max) : max)} />
+        <Stat label="Walk-ins so far" value={`${counted} / ${cap || "—"}`} />
+        <Stat label={creator ? "Earned so far" : "Paid so far"} value={cash(total)} />
+        <Stat label="Max possible" value={cash(max)} />
       </div>
 
       {creator ? (
