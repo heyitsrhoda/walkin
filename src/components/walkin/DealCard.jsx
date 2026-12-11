@@ -12,8 +12,7 @@ import { STATUS_TONE, compact, price, typeLabel } from "@/lib/format";
 
 export default function DealCard({ deal, runId, budget, onLiveDeal }) {
   const [playing, setPlaying] = useState(false);
-  const [decided, setDecided] = useState(null);
-  const current = decided ?? deal;
+  const current = deal;
   const outlet = current.outlet ?? {};
   const tone = STATUS_TONE[current.status] || STATUS_TONE.Rejected;
 
@@ -81,7 +80,6 @@ export default function DealCard({ deal, runId, budget, onLiveDeal }) {
           <DealApproval
             deal={current}
             side="business"
-            onChange={setDecided}
             className="mt-4 border-t border-border/60 pt-4"
           />
         ) : null}

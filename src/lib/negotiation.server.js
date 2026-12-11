@@ -122,6 +122,7 @@ Rules:
 - 4 to 8 messages, alternating, the buyer speaks first and last.
 - Each message is under 40 words. No emoji.
 - The seller never accepts below $${floor.toFixed(2)} per walk-in and never waives the content fee.
+- The seller never accepts the buyer's first number. It pushes back at least once with a higher number before it agrees, even when the buyer's offer is already acceptable.
 - The buyer never offers above $${limit.toFixed(2)} per walk-in.
 - The buyer's first offer is about ${money(opening)}, it concedes in small steps, and it only climbs to ${money(limit)} as a last resort after at least 3 messages.
 - If $${limit.toFixed(2)} is at least $${floor.toFixed(2)}, close between the floor and your limit, as close to your limit as the seller will go, with a cap of ${wanted}.

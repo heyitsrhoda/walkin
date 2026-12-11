@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { liveTurn } from "@/lib/server-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import AgentTyping from "@/components/walkin/AgentTyping";
 import { compact, typeLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -203,11 +204,7 @@ export default function LiveNegotiation({
             </div>
           )}
 
-          {mutation.isPending ? (
-            <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              WalkIn agent is typing…
-            </p>
-          ) : null}
+          {mutation.isPending ? <AgentTyping /> : null}
 
           {mutation.isError ? (
             <p className="mt-4 text-[13px] text-destructive">

@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { redeemWalkIn } from "@/lib/server-fns";
+import PaymentRecord from "@/components/walkin/PaymentRecord";
 import PromoCodeCard from "@/components/walkin/PromoCodeCard";
 import RedeemCodeBox from "@/components/walkin/RedeemCodeBox";
 import WalkInLedger from "@/components/walkin/WalkInLedger";
@@ -35,6 +36,8 @@ export default function ActiveDealTools({ deal }) {
 
   return (
     <div className="mt-4">
+      <PaymentRecord deal={deal} />
+
       <PromoCodeCard
         deal={deal}
         label="This deal's promo code"

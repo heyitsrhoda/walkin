@@ -3,6 +3,7 @@ import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { creatorInbox } from "@/lib/server-fns";
 import { Button } from "@/components/ui/button";
 import InboxDeal from "@/components/creator/InboxDeal";
+import useLiveDeals from "@/hooks/useLiveDeals";
 
 export const Route = createFileRoute("/_authed/creator/inbox")({
   beforeLoad: ({ context }) => {
@@ -21,6 +22,9 @@ export const Route = createFileRoute("/_authed/creator/inbox")({
 function InboxPage() {
   const { publisher, deals } = Route.useLoaderData();
   const { deal: focusDeal } = Route.useSearch();
+
+  // A business approving a deal or confirming a walk-in shows up here without a reload.
+  useLiveDeals();
 
   useEffect(() => {
     if (!focusDeal) return;

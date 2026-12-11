@@ -8,6 +8,7 @@ import BriefBox from "@/components/walkin/BriefBox";
 import DealCard from "@/components/walkin/DealCard";
 import HowItWorks from "@/components/walkin/HowItWorks";
 import JudgeMode from "@/components/walkin/JudgeMode";
+import useLiveDeals from "@/hooks/useLiveDeals";
 
 export const Route = createFileRoute("/_authed/")({
   beforeLoad: ({ context }) => {
@@ -30,6 +31,9 @@ function HomePage() {
   const [slow, setSlow] = useState(false);
   const queryClient = useQueryClient();
   const { deal: focusDeal } = Route.useSearch();
+
+  // Approvals and walk-ins from the creator's screen land here on their own.
+  useLiveDeals();
 
   useEffect(() => {
     if (!focusDeal) return;
