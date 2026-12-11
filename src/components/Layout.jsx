@@ -3,6 +3,7 @@ import { LogOut } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import NotificationBell from "@/components/NotificationBell";
+import ResetDemoButton from "@/components/ResetDemoButton";
 
 export default function Layout({ children }) {
   const { logout, user } = useAuth();
@@ -76,9 +77,12 @@ export default function Layout({ children }) {
           <p className="font-display text-lg tracking-tight text-foreground">
             Stop buying views. Buy walk-ins.
           </p>
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-            WalkIn · Park Slope, Brooklyn
-          </p>
+          <div className="flex items-center gap-2 sm:gap-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              WalkIn · Park Slope, Brooklyn
+            </p>
+            {user?.role === "admin" ? <ResetDemoButton /> : null}
+          </div>
         </div>
       </footer>
     </div>

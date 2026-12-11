@@ -425,6 +425,28 @@ export const dealLedger = createServerFn({ method: "GET" })
     return { deal: publicDeal(deal), walk_ins: page.items ?? page };
   });
 
+// Demo housekeeping: clears deals, notifications and the walk-in ledger. Users and publishers stay.
+export const resetDemo = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    if (context.user.role !== "admin") {
+      throw Object.assign(new Error("Only the app owner can reset the demo."), { status: 403 });
+    }
+
+    const base44 = context.getBase44().asServiceRole;
+    const [deals, notifications, walkIns] = await Promise.all([
+      base44.entities.Deal.deleteMany({}),
+      base44.entities.Notification.deleteMany({}),
+      base44.entities.WalkIn.deleteMany({}),
+    ]);
+
+    return {
+      deals: deals?.deleted ?? 0,
+      notifications: notifications?.deleted ?? 0,
+      walk_ins: walkIns?.deleted ?? 0,
+    };
+  });
+
 // One creator for a judge to play in the live demo. Never returns the private floor.
 export const judgeCreator = createServerFn({ method: "GET" })
   .middleware([requireUser])
