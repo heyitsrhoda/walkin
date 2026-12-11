@@ -2,10 +2,9 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import MessageThread from "@/components/walkin/MessageThread";
 
-// The chat stays open while the negotiation lands, then folds into the card.
+// The chat types itself out, then stays on the card so the negotiation can be read.
 export default function DealConversation({ messages = [], publisherName, publisherLabel }) {
   const [open, setOpen] = useState(true);
-  const [manual, setManual] = useState(false);
 
   if (!messages.length) return null;
 
@@ -13,10 +12,7 @@ export default function DealConversation({ messages = [], publisherName, publish
     <div className="border-t border-border/60 px-5 py-4 sm:px-6">
       <button
         type="button"
-        onClick={() => {
-          setManual(true);
-          setOpen((value) => !value);
-        }}
+        onClick={() => setOpen((value) => !value)}
         className="inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground"
       >
         {open ? "Hide conversation" : "Show conversation"}
@@ -29,10 +25,6 @@ export default function DealConversation({ messages = [], publisherName, publish
             messages={messages}
             publisherName={publisherName}
             publisherLabel={publisherLabel}
-            animate={!manual}
-            onDone={() => {
-              if (!manual) setOpen(false);
-            }}
           />
         </div>
       ) : null}
