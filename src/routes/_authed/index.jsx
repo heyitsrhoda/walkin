@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { MessageCircle } from "lucide-react";
 import { findWalkins, latestPlan } from "@/lib/server-fns";
+import { Button } from "@/components/ui/button";
 import BriefBox from "@/components/walkin/BriefBox";
 import DealCard from "@/components/walkin/DealCard";
 import PlanSummary from "@/components/walkin/PlanSummary";
 import RedeemCodeBox from "@/components/walkin/RedeemCodeBox";
+import JudgeMode from "@/components/walkin/JudgeMode";
 
 export const Route = createFileRoute("/_authed/")({
   beforeLoad: ({ context }) => {
@@ -24,6 +27,8 @@ function HomePage() {
   const { data: saved } = useQuery({ queryKey: ["plan", "latest"], queryFn: () => latestPlan() });
   const [fresh, setFresh] = useState(null);
   const [liveDeals, setLiveDeals] = useState([]);
+  const [judgeOpen, setJudgeOpen] = useState(false);
+  const queryClient = useQueryClient();
   const { deal: focusDeal } = Route.useSearch();
 
   useEffect(() => {
@@ -66,6 +71,14 @@ function HomePage() {
           neighbors already follow, negotiates the price down, and you pay only for the customers who
           walk through your door.
         </p>
+        <Button
+          variant="outline"
+          onClick={() => setJudgeOpen(true)}
+          className="mt-7 rounded-full"
+        >
+          <MessageCircle className="h-4 w-4" />
+          Let a judge play the creator
+        </Button>
       </section>
 
       <BriefBox onSubmit={(payload) => mutation.mutate(payload)} pending={mutation.isPending} />
@@ -147,6 +160,15 @@ function HomePage() {
 
           <PlanSummary deals={deals} budget={plan?.budget ?? 0} />
         </>
+      ) : null}
+
+      {judgeOpen ? (
+        <JudgeMode
+          onClose={() => {
+            setJudgeOpen(false);
+            queryClient.invalidateQueries({ queryKey: ["plan"] });
+          }}
+        />
       ) : null}
     </div>
   );

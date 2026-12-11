@@ -1,6 +1,7 @@
-import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { myPublisher, saveCreatorProfile } from "@/lib/server-fns";
+import { Button } from "@/components/ui/button";
 import CreatorProfileForm from "@/components/creator/CreatorProfileForm";
 import { compact, price, typeLabel } from "@/lib/format";
 
@@ -66,6 +67,17 @@ function CreatorProfilePage() {
 
       {mutation.isError ? (
         <p className="text-[13px] text-destructive">Couldn't save your profile. Try again.</p>
+      ) : null}
+
+      {mutation.isSuccess ? (
+        <div className="rounded-3xl border border-accent/30 bg-accent/10 px-6 py-6">
+          <p className="font-display text-[26px] leading-tight tracking-tight text-foreground">
+            ✅ You're live. Local businesses can now find you.
+          </p>
+          <Button asChild className="mt-4 rounded-full">
+            <Link to="/creator/inbox">Go to Inbox</Link>
+          </Button>
+        </div>
       ) : null}
     </div>
   );

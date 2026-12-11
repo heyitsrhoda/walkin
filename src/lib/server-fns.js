@@ -159,19 +159,27 @@ export const liveTurn = createServerFn({ method: "POST" })
       };
     }
 
-    // The app, not the model, decides whether the price is acceptable.
-    const contentFee = Math.max(0, Number(publisher.content_fee) || 0);
-    const affordable =
-      turn.price > 0 ? Math.floor((LIVE_BUDGET - contentFee) / turn.price) : turn.cap;
-    const cap = Math.max(0, Math.min(turn.cap, affordable));
+    // The app, not the model, decides whether the deal is acceptable.
+    const price = turn.price;
+    const contentFee = turn.content_fee;
+    const cap = turn.cap;
+    const total = Math.round((contentFee + price * cap) * 100) / 100;
 
-    if (turn.price > LIVE_MAX_PRICE || cap < 1) {
-      return {
-        reply: turn.reply,
-        stance: "agreed",
-        outcome: { status: "blocked", price: turn.price },
-        deal: null,
-      };
+    const blocked = (reason) => ({
+      reply: turn.reply,
+      stance: "agreed",
+      outcome: { status: "blocked", price, content_fee: contentFee, cap, reason },
+      deal: null,
+    });
+
+    if (price > LIVE_MAX_PRICE) {
+      return blocked(`$${price.toFixed(2)} per walk-in is above Maya's $${LIVE_MAX_PRICE} limit.`);
+    }
+    if (cap < 1) return blocked("No walk-ins were agreed.");
+    if (total > LIVE_BUDGET) {
+      return blocked(
+        `$${total.toLocaleString("en-US")} total is over Maya's $${LIVE_BUDGET.toLocaleString("en-US")} budget.`,
+      );
     }
 
     const thread = [...data.messages, { sender: "agent", text: turn.reply }].map((message) => ({
@@ -188,13 +196,13 @@ export const liveTurn = createServerFn({ method: "POST" })
       publisher_owner_id: publisher.created_by_id || null,
       messages: thread,
       content_fee: contentFee,
-      final_price: turn.price,
+      final_price: price,
       cap,
-      max_total: Math.round((contentFee + turn.price * cap) * 100) / 100,
+      max_total: total,
       perk: DEFAULT_PERK,
       status: "Waiting for approval",
       creator_approved: true,
-      reason: `Live negotiation: ${money(turn.price)} per walk-in for up to ${cap} walk-ins, plus a ${money(contentFee)} content fee.`,
+      reason: `Live negotiation: ${money(price)} per walk-in for up to ${cap} walk-ins, plus a ${money(contentFee)} content fee.`,
       promo_code: "",
     });
 
@@ -203,7 +211,7 @@ export const liveTurn = createServerFn({ method: "POST" })
       stance: "agreed",
       outcome: {
         status: "approved",
-        price: turn.price,
+        price,
         cap,
         content_fee: contentFee,
         max_total: deal.max_total,
@@ -415,4 +423,15 @@ export const dealLedger = createServerFn({ method: "GET" })
     );
 
     return { deal: publicDeal(deal), walk_ins: page.items ?? page };
+  });
+
+// One creator for a judge to play in the live demo. Never returns the private floor.
+export const judgeCreator = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const page = await context
+      .getBase44()
+      .asServiceRole.entities.Publisher.list({ sort: "-audience_size", limit: 50 });
+    const publishers = page.items ?? page;
+    return publicPublisher(publishers.find((item) => item.handle) ?? publishers[0] ?? null);
   });

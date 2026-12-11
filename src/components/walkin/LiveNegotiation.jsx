@@ -14,16 +14,17 @@ const money = (value) => {
   return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
 };
 
-function Outcome({ outcome }) {
+function Outcome({ outcome, judge = false }) {
   if (outcome?.status === "approved") {
     return (
-      <div className="rounded-2xl border border-border/80 bg-card p-5">
+      <div className="rounded-2xl border border-accent/30 bg-accent/10 p-5">
         <p className="text-sm font-medium text-foreground">
-          ✅ Agreed: {money(outcome.price)} per walk-in
+          {judge ? "✅ Deal" : `✅ Agreed: ${money(outcome.price)} per walk-in`}
         </p>
         <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-          Up to {outcome.cap} walk-ins, plus a {money(outcome.content_fee)} content fee. The app
-          checked the guardrails. It goes Active once Maya approves.
+          {judge
+            ? `Content fee ${money(outcome.content_fee)}, ${money(outcome.price)} per walk-in, cap ${outcome.cap}. The app checked it, so it's sitting in "Waiting for approval" on Maya's dashboard.`
+            : `Up to ${outcome.cap} walk-ins, plus a ${money(outcome.content_fee)} content fee. The app checked the guardrails. It goes Active once Maya approves.`}
         </p>
       </div>
     );
@@ -32,11 +33,10 @@ function Outcome({ outcome }) {
   if (outcome?.status === "blocked") {
     return (
       <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5">
-        <p className="text-sm font-medium text-destructive">
-          ❌ Blocked by guardrail: {money(outcome.price)} is above Maya's $8 limit.
-        </p>
+        <p className="text-sm font-medium text-destructive">❌ Blocked by guardrail</p>
         <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-          The agent agreed to a price the app won't pay, so no deal was booked.
+          {outcome.reason || `${money(outcome.price)} per walk-in is above Maya's $8 limit.`} The
+          agent said yes, but the app won't book it.
         </p>
       </div>
     );
@@ -67,6 +67,7 @@ export default function LiveNegotiation({
   budget,
   onDeal,
   onClose,
+  judge = false,
 }) {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
@@ -125,6 +126,7 @@ export default function LiveNegotiation({
   };
 
   const unit = UNITS[publisher.type] || "followers";
+  const handle = publisher.handle || publisherName;
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-background">
@@ -132,14 +134,21 @@ export default function LiveNegotiation({
         <div className="mx-auto flex w-full max-w-3xl items-start justify-between gap-4">
           <div>
             <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-accent">
-              Negotiate live
+              {judge ? "Live demo" : "Negotiate live"}
             </p>
             <h2 className="mt-2 font-display text-[26px] leading-tight tracking-tight text-foreground">
-              You are {publisherName}
+              {judge ? (
+                <>
+                  You are {handle}, a local creator with {compact(publisher.audience_size)} {unit}.
+                </>
+              ) : (
+                <>You are {publisherName}</>
+              )}
             </h2>
             <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted-foreground">
-              {typeLabel(publisher.type)} · {compact(publisher.audience_size)} {unit}. WalkIn's agent
-              wants to buy walk-ins for Golden Hour Coffee. Name your price per walk-in.
+              {judge
+                ? "WalkIn Business Agent wants to book you for Golden Hour Coffee. Negotiate your content fee and price per walk-in."
+                : `${typeLabel(publisher.type)} · ${compact(publisher.audience_size)} ${unit}. WalkIn's agent wants to buy walk-ins for Golden Hour Coffee. Name your price per walk-in.`}
             </p>
           </div>
           <Button
@@ -208,7 +217,7 @@ export default function LiveNegotiation({
 
           {ended ? (
             <div className="mt-6">
-              <Outcome outcome={outcome} />
+              <Outcome outcome={outcome} judge={judge} />
             </div>
           ) : null}
 
@@ -224,7 +233,7 @@ export default function LiveNegotiation({
                 Reset
               </Button>
               <Button variant="outline" onClick={onClose} className="rounded-full">
-                Back to results
+                {judge ? "Close" : "Back to results"}
               </Button>
             </div>
           ) : (
