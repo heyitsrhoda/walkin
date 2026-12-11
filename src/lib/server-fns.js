@@ -382,8 +382,12 @@ export const redeemInfo = createServerFn({ method: "GET" })
     };
   });
 
-// Public: a staff member or the customer confirms the walk-in. The app decides the cap, not the page.
+// Two taps on the same code can't count twice: one confirmation per code every 10 seconds.
+const CONFIRM_COOLDOWN_MS = 10_000;
+
+// Signed-in business only: staff confirm the walk-in. The app decides the cap, not the page.
 export const redeemWalkIn = createServerFn({ method: "POST" })
+  .middleware([requireUser])
   .validator(z.object({ code: z.string().trim().min(1).max(32) }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
@@ -391,10 +395,31 @@ export const redeemWalkIn = createServerFn({ method: "POST" })
     if (!deal) return { status: "not_found", deal: null, walk_ins: 0, cap: 0 };
 
     const info = publicDeal(deal);
+
+    // Only the business that signed this deal can confirm a visit.
+    if (deal.created_by_id !== context.user.id && context.user.role !== "admin") {
+      return {
+        status: "forbidden",
+        message: `Only ${info.business_name} staff can confirm walk-ins.`,
+        deal: info,
+        walk_ins: 0,
+        cap: info.cap,
+      };
+    }
+
     const walk_ins = await walkInCount(base44, deal.id);
 
     if (deal.status !== "Active") return { status: "inactive", deal: info, walk_ins, cap: info.cap };
     if (walk_ins >= info.cap) return { status: "cap_reached", deal: info, walk_ins, cap: info.cap };
+
+    const lastPage = await base44.asServiceRole.entities.WalkIn.filter(
+      { deal_id: deal.id },
+      { sort: "-created_date", limit: 1 },
+    );
+    const last = (lastPage.items ?? lastPage)[0];
+    if (last && Date.now() - new Date(last.created_date).getTime() < CONFIRM_COOLDOWN_MS) {
+      return { status: "cooldown", deal: info, walk_ins, cap: info.cap };
+    }
 
     await base44.asServiceRole.entities.WalkIn.create({
       deal_id: deal.id,

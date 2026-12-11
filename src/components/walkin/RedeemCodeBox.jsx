@@ -10,6 +10,7 @@ const MESSAGE = {
   not_found: "Code not found.",
   inactive: "That code isn't active yet. Only active deals can be redeemed.",
   cap_reached: "Cap reached: this walk-in won't be charged.",
+  cooldown: "Just confirmed. Wait a few seconds before the next walk-in.",
 };
 
 export default function RedeemCodeBox() {
@@ -42,7 +43,7 @@ export default function RedeemCodeBox() {
     : result?.status === "ok"
       ? `Walk-in confirmed · ${result.walk_ins} / ${result.cap} walk-ins`
       : result
-        ? MESSAGE[result.status]
+        ? result.message || MESSAGE[result.status]
         : "";
 
   return (

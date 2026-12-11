@@ -12,6 +12,7 @@ const REASONS = {
   not_found: "That code doesn't exist.",
   inactive: "Only active deals can be redeemed.",
   cap_reached: "Cap reached. This walk-in isn't charged.",
+  cooldown: "Just confirmed. Wait a few seconds before the next walk-in.",
 };
 
 export default function ActiveDealTools({ deal }) {
@@ -27,7 +28,7 @@ export default function ActiveDealTools({ deal }) {
         queryClient.invalidateQueries({ queryKey: ["ledger"] });
         queryClient.invalidateQueries({ queryKey: ["plan"] });
       } else {
-        setMessage(REASONS[res.status] || "That code can't be redeemed right now.");
+        setMessage(res.message || REASONS[res.status] || "That code can't be redeemed right now.");
       }
     },
   });

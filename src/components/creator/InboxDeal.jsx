@@ -33,7 +33,7 @@ export default function InboxDeal({ deal, publisherName }) {
       {current.status === "Active" ? (
         <div className="px-6 pt-6">
           <PromoCodeCard deal={current} />
-          <WalkInLedger deal={current} />
+          <WalkInLedger deal={current} viewer="creator" />
         </div>
       ) : null}
 

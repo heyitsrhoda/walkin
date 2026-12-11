@@ -19,20 +19,16 @@ const timeOf = (value) =>
 const cash = (value) =>
   `$${Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
-const toCsv = (rows, fee, price) => {
-  const header = ["Walk-in #", "Date", "Time", "Code", "Creator", "Business", "Amount owed"];
-  const body = rows.map((row, index) => [
-    index + 1,
+const toCsv = (rows, fee, price, business) => {
+  const header = ["Date", "Time", "Code", "Confirmed by", "Amount owed"];
+  const body = rows.map((row) => [
     dayOf(row.created_date),
     timeOf(row.created_date),
     row.promo_code,
-    row.creator,
-    row.business,
+    business,
     (Number(row.amount) || 0).toFixed(2),
   ]);
   const total = [
-    "",
-    "",
     "",
     "",
     "",
@@ -45,7 +41,21 @@ const toCsv = (rows, fee, price) => {
     .join("\r\n");
 };
 
-export default function WalkInLedger({ deal }) {
+function Stat({ label, value, hint }) {
+  return (
+    <div className="rounded-xl border border-border/60 bg-card px-3 py-3">
+      <p className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-muted-foreground">
+        {label}
+      </p>
+      <p className="mt-1.5 font-display text-2xl leading-none tracking-tight text-foreground tabular-nums">
+        {value}
+      </p>
+      {hint ? <p className="mt-1 text-[10.5px] text-muted-foreground">{hint}</p> : null}
+    </div>
+  );
+}
+
+export default function WalkInLedger({ deal, viewer = "business" }) {
   const fetchLedger = useServerFn(dealLedger);
   const { data, isLoading } = useQuery({
     queryKey: ["ledger", deal.id],
@@ -55,14 +65,17 @@ export default function WalkInLedger({ deal }) {
   const cap = Number(deal.cap) || 0;
   const price = Number(deal.final_price) || 0;
   const fee = Number(deal.content_fee) || 0;
+  const business = deal.business_name || "Golden Hour Coffee";
 
   // Oldest first, so walk-in #1 sits at the top of the sheet like a real log.
   const rows = [...(data?.walk_ins ?? [])].reverse();
   const counted = Math.min(rows.length, cap || rows.length);
   const owed = fee + counted * price;
+  const max = fee + cap * price;
+  const creator = viewer === "creator";
 
   const download = () => {
-    const blob = new Blob([toCsv(rows, fee, price)], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob([toCsv(rows, fee, price, business)], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -76,10 +89,10 @@ export default function WalkInLedger({ deal }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
-            Walk-in Sheet
+            {creator ? "My walk-ins" : "Walk-in Sheet"}
           </p>
           <p className="mt-1 text-[12px] text-muted-foreground">
-            {deal.publisher} · {deal.business_name}
+            {deal.publisher} · {business}
           </p>
         </div>
         <Button
@@ -94,31 +107,39 @@ export default function WalkInLedger({ deal }) {
         </Button>
       </div>
 
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <Stat
+          label="Walk-ins so far"
+          value={`${counted} / ${cap || "—"}`}
+          hint={cap ? `${Math.max(0, cap - counted)} left` : null}
+        />
+        <Stat label={creator ? "Earned so far" : "Owed so far"} value={cash(owed)} />
+        <Stat label="Max possible" value={cash(max)} />
+      </div>
+
       {isLoading ? (
         <p className="mt-3 text-[12px] text-muted-foreground">Loading walk-ins…</p>
       ) : rows.length ? (
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[420px] text-left text-[12px]">
+          <table className="w-full min-w-[460px] text-left text-[12px]">
             <thead>
               <tr className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
                 <th className="py-1.5 pr-3 font-normal">Date</th>
                 <th className="py-1.5 pr-3 font-normal">Time</th>
                 <th className="py-1.5 pr-3 font-normal">Code</th>
-                <th className="py-1.5 pr-3 text-right font-normal">#</th>
-                <th className="py-1.5 text-right font-normal">Amount owed</th>
+                <th className="py-1.5 pr-3 font-normal">Confirmed by</th>
+                <th className="py-1.5 text-right font-normal">Amount</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60">
-              {rows.map((row, index) => (
+              {rows.map((row) => (
                 <tr key={row.id} className="text-foreground">
                   <td className="py-2 pr-3 tabular-nums">{dayOf(row.created_date)}</td>
                   <td className="py-2 pr-3 tabular-nums">{timeOf(row.created_date)}</td>
                   <td className="py-2 pr-3 font-mono text-[10px] text-muted-foreground">
                     {row.promo_code}
                   </td>
-                  <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">
-                    {index + 1}
-                  </td>
+                  <td className="py-2 pr-3 text-[11.5px] text-muted-foreground">{business}</td>
                   <td className="py-2 text-right tabular-nums">{cash(row.amount)}</td>
                 </tr>
               ))}
@@ -130,9 +151,6 @@ export default function WalkInLedger({ deal }) {
                     {cash(fee)} content fee + {counted} walk-ins × {cash(price)} ={" "}
                     <span className="font-medium">{cash(owed)} owed</span>
                   </p>
-                  <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
-                    {counted} of {cap || "—"} walk-ins used
-                  </p>
                 </td>
               </tr>
             </tfoot>
@@ -140,9 +158,15 @@ export default function WalkInLedger({ deal }) {
         </div>
       ) : (
         <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">
-          No walk-ins yet. Every confirmed code lands here.
+          No walk-ins yet. Every visit the business confirms lands here.
         </p>
       )}
+
+      {creator ? (
+        <p className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground">
+          🔒 Walk-ins are confirmed only by the business. You and {business} see the same record.
+        </p>
+      ) : null}
     </div>
   );
 }
