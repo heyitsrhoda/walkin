@@ -117,7 +117,7 @@ const initialsOf = (name) =>
     .slice(0, 3)
     .toUpperCase() || "WLK";
 
-const generateCode = (publisherName) => {
+export const promoCode = (publisherName) => {
   const suffix = Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, "X");
   return `WALKIN-${initialsOf(publisherName)}-${suffix}`;
 };
@@ -168,6 +168,6 @@ export function normalizeDeal({ raw, publisher, request }) {
     reason: String(
       raw?.reason || `Closed at ${money(finalPrice)} per walk-in for up to ${cap} walk-ins.`,
     ).slice(0, 500),
-    promo_code: cleanCode(raw?.promo_code) || generateCode(publisher.name),
+    promo_code: cleanCode(raw?.promo_code) || promoCode(publisher.name),
   };
 }

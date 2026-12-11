@@ -14,14 +14,22 @@ export const Route = createFileRoute("/_authed/")({
 function HomePage() {
   const { data: saved } = useQuery({ queryKey: ["plan", "latest"], queryFn: () => latestPlan() });
   const [fresh, setFresh] = useState(null);
+  const [liveDeals, setLiveDeals] = useState([]);
 
   const mutation = useMutation({
     mutationFn: (payload) => findWalkins({ data: payload }),
-    onSuccess: (result) => setFresh(result),
+    onSuccess: (result) => {
+      setLiveDeals([]);
+      setFresh(result);
+    },
   });
 
   const plan = fresh ?? saved ?? null;
-  const deals = plan?.deals ?? [];
+  const runDeals = plan?.deals ?? [];
+  const deals = [...runDeals, ...liveDeals];
+
+  const addLiveDeal = (deal) =>
+    setLiveDeals((prev) => (prev.some((item) => item.id === deal.id) ? prev : [...prev, deal]));
 
   return (
     <div className="space-y-14">
@@ -33,9 +41,9 @@ function HomePage() {
           Stop buying views. <span className="italic text-accent">Buy walk-ins.</span>
         </h1>
         <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
-          Tell your AI media buyer what's slow. It calls the newsletters, podcasts and creators your
-          neighbors already follow, argues the price down, and pays only for the customers who walk
-          through your door.
+          Tell your AI media buyer what's slow. It finds the newsletters, podcasts and creators your
+          neighbors already follow, negotiates the price down, and you pay only for the customers who
+          walk through your door.
         </p>
       </section>
 
@@ -72,12 +80,19 @@ function HomePage() {
                 </h2>
               </div>
               <p className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                {deals.filter((deal) => deal.status === "Approved").length} of {deals.length} closed
+                {runDeals.filter((deal) => deal.status === "Approved").length} of {runDeals.length}{" "}
+                closed
               </p>
             </div>
 
-            {deals.map((deal) => (
-              <DealCard key={deal.id} deal={deal} />
+            {runDeals.map((deal) => (
+              <DealCard
+                key={deal.id}
+                deal={deal}
+                runId={plan?.run_id}
+                budget={plan?.budget ?? 0}
+                onLiveDeal={addLiveDeal}
+              />
             ))}
           </section>
 

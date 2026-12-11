@@ -1,7 +1,12 @@
+import { useState } from "react";
+import { MessageCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import MessageThread from "@/components/walkin/MessageThread";
+import LiveNegotiation from "@/components/walkin/LiveNegotiation";
 import { compact, price, typeLabel } from "@/lib/format";
 
-export default function DealCard({ deal }) {
+export default function DealCard({ deal, runId, budget, onLiveDeal }) {
+  const [playing, setPlaying] = useState(false);
   const outlet = deal.outlet ?? {};
   const approved = deal.status === "Approved";
 
@@ -26,11 +31,25 @@ export default function DealCard({ deal }) {
             </p>
           ) : null}
         </div>
-        {outlet.asking_price ? (
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-            Asks {price(outlet.asking_price)} / walk-in
-          </p>
-        ) : null}
+
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          {outlet.asking_price ? (
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              Asks {price(outlet.asking_price)} / walk-in
+            </p>
+          ) : null}
+          {outlet.id ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPlaying(true)}
+              className="rounded-full text-[12px]"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              Play this publisher
+            </Button>
+          ) : null}
+        </div>
       </header>
 
       <div className="px-6 py-6">
@@ -49,6 +68,17 @@ export default function DealCard({ deal }) {
           <p className="text-sm leading-relaxed text-foreground/90">❌ {deal.reason}</p>
         )}
       </footer>
+
+      {playing ? (
+        <LiveNegotiation
+          publisher={outlet}
+          publisherName={deal.publisher}
+          runId={runId}
+          budget={budget}
+          onDeal={onLiveDeal}
+          onClose={() => setPlaying(false)}
+        />
+      ) : null}
     </article>
   );
 }
