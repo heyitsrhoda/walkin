@@ -21,7 +21,7 @@ export default function RedeemCodeBox() {
   const [result, setResult] = useState(null);
 
   const mutation = useMutation({
-    mutationFn: (value) => redeem({ data: { code: value } }),
+    mutationFn: (value) => redeem({ data: { code: value, view: "business" } }),
     onSuccess: (res) => {
       setResult(res);
       if (res.status === "ok") {

@@ -1,16 +1,11 @@
 import { useEffect } from "react";
-import { createFileRoute, redirect, Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { creatorInbox } from "@/lib/server-fns";
 import { Button } from "@/components/ui/button";
 import InboxDeal from "@/components/creator/InboxDeal";
 import useLiveDeals from "@/hooks/useLiveDeals";
 
 export const Route = createFileRoute("/_authed/creator/inbox")({
-  beforeLoad: ({ context }) => {
-    const type = context.user?.account_type;
-    if (!type) throw redirect({ to: "/welcome" });
-    if (type !== "creator") throw redirect({ to: "/" });
-  },
   loader: () => creatorInbox(),
   validateSearch: (search) => ({
     deal: typeof search.deal === "string" ? search.deal : undefined,

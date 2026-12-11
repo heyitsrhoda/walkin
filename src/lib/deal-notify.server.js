@@ -1,3 +1,5 @@
+import { DEMO_BUSINESS_ID, getDemoCreator } from "@/lib/demo.server";
+
 export const APP_URL = "https://walk-in-growth.base44.app";
 
 const money = (value) => {
@@ -21,14 +23,8 @@ export function dealSummary(deal) {
   ].join(" · ");
 }
 
-async function userFor(base44, userId) {
-  if (!userId) return null;
-  try {
-    return await base44.asServiceRole.entities.User.get(userId);
-  } catch {
-    return null;
-  }
-}
+const notify = (base44, payload) =>
+  base44.asServiceRole.entities.Notification.create(payload);
 
 async function emailDeal({ base44, deal, user, side }) {
   if (!user?.email) return;
@@ -60,44 +56,53 @@ async function emailDeal({ base44, deal, user, side }) {
   }
 }
 
-export async function notifyPendingDeals({ base44, deals, businessUserId }) {
+export async function notifyPendingDeals({ base44, deals }) {
   const pending = deals.filter((deal) => deal.status === "Waiting for approval");
+  if (!pending.length) return;
+
+  const { user: creatorUser } = await getDemoCreator(base44);
+
   await Promise.all(
     pending.map(async (deal) => {
-      const targets = [
-        { userId: deal.created_by_id || businessUserId, side: "business" },
-        // A demo publisher has no real creator: no notification and no approval email.
-        { userId: deal.creator_auto_approved ? null : deal.publisher_owner_id, side: "creator" },
-      ].filter((target) => Boolean(target.userId));
+      // Maya's bell always hears about a new offer.
+      await notify(base44, {
+        recipient_id: DEMO_BUSINESS_ID,
+        deal_id: deal.id,
+        kind: "deal_offer",
+        title: `Deal ready: ${deal.publisher}`,
+        body: dealSummary(deal),
+        read: false,
+      });
 
-      await Promise.all(
-        targets.map(async ({ userId, side }) => {
-          const user = await userFor(base44, userId);
-          await base44.asServiceRole.entities.Notification.create({
-            recipient_id: userId,
-            deal_id: deal.id,
-            kind: "deal_offer",
-            title: `Deal ready: ${deal.publisher}`,
-            body: dealSummary(deal),
-            read: false,
-          });
-          await emailDeal({ base44, deal, user, side });
-        }),
-      );
+      // A seeded demo publisher has no real creator: no notification and no approval email.
+      if (deal.creator_auto_approved || !creatorUser) return;
+
+      await notify(base44, {
+        recipient_id: creatorUser.id,
+        deal_id: deal.id,
+        kind: "deal_offer",
+        title: `Deal ready: ${deal.publisher}`,
+        body: dealSummary(deal),
+        read: false,
+      });
+      await emailDeal({ base44, deal, user: creatorUser, side: "creator" });
     }),
   );
 }
 
-export async function notifyOutcome({ base44, deal, actorId }) {
+export async function notifyOutcome({ base44, deal, actorSide }) {
   const active = deal.status === "Active";
-  const recipients = [...new Set([deal.created_by_id, deal.publisher_owner_id])].filter(
-    (id) => id && id !== actorId,
-  );
+  const { user: creatorUser } = await getDemoCreator(base44);
+
+  const recipients = [
+    { id: DEMO_BUSINESS_ID, side: "business" },
+    { id: deal.creator_auto_approved ? null : creatorUser?.id, side: "creator" },
+  ].filter((target) => target.id && target.side !== actorSide);
 
   await Promise.all(
-    recipients.map((id) =>
-      base44.asServiceRole.entities.Notification.create({
-        recipient_id: id,
+    recipients.map((target) =>
+      notify(base44, {
+        recipient_id: target.id,
         deal_id: deal.id,
         kind: active ? "deal_active" : "deal_declined",
         title: active ? `Deal active: ${deal.publisher}` : `Deal declined: ${deal.publisher}`,

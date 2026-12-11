@@ -4,12 +4,12 @@ import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { decideDeal } from "@/lib/server-fns";
 
-export default function NotificationItem({ notification, creatorSide, onDecided }) {
+export default function NotificationItem({ notification, view, onDecided }) {
   const [result, setResult] = useState("");
 
   const mutation = useMutation({
     mutationFn: (decision) =>
-      decideDeal({ data: { deal_id: notification.deal_id, decision } }),
+      decideDeal({ data: { deal_id: notification.deal_id, decision, view } }),
     onSuccess: (deal, decision) => {
       if (decision === "decline") setResult("Declined");
       else setResult(deal.status === "Active" ? "Both approved · active" : "Approved · waiting on the other side");
@@ -59,7 +59,7 @@ export default function NotificationItem({ notification, creatorSide, onDecided 
 
       {notification.deal_id ? (
         <Link
-          to={creatorSide ? "/creator/inbox" : "/"}
+          to={view === "creator" ? "/creator/inbox" : "/"}
           className="mt-2 inline-block text-[11px] text-muted-foreground underline underline-offset-2 transition hover:text-foreground"
         >
           Open the deal

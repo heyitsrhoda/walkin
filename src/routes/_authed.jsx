@@ -1,18 +1,19 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router";
-import { AuthGateError, requireSignedIn } from "@/components/auth/AuthGate";
 import Layout from "@/components/Layout";
+import { DemoModeProvider } from "@/lib/demo-mode";
 
 export const Route = createFileRoute("/_authed")({
   ssr: false,
-  beforeLoad: requireSignedIn,
-  errorComponent: AuthGateError,
-  component: AuthedLayout,
+  component: DemoLayout,
 });
 
-function AuthedLayout() {
+// Public demo: no sign-in gate. The URL decides which side of the table is on screen.
+function DemoLayout() {
   return (
-    <Layout>
-      <Outlet />
-    </Layout>
+    <DemoModeProvider>
+      <Layout>
+        <Outlet />
+      </Layout>
+    </DemoModeProvider>
   );
 }

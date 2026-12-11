@@ -1,53 +1,43 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { Bell } from "lucide-react";
-import { base44 } from "@/api/base44Client";
-import { useAuth } from "@/lib/AuthContext";
+import { demoNotifications, markNotificationsRead } from "@/lib/server-fns";
+import { useDemoMode } from "@/lib/demo-mode";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import NotificationItem from "@/components/NotificationItem";
 
 export default function NotificationBell() {
-  const { user } = useAuth();
-  const [items, setItems] = useState([]);
+  const { view } = useDemoMode();
+  const fetchNotifications = useServerFn(demoNotifications);
+  const markRead = useServerFn(markNotificationsRead);
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const userId = user?.id;
-  const creatorSide = user?.account_type === "creator";
 
-  const load = useCallback(async () => {
-    if (!userId) return;
-    const page = await base44.entities.Notification.filter(
-      { recipient_id: userId },
-      { sort: "-created_date", limit: 12 },
-    );
-    setItems(page.items ?? page);
-  }, [userId]);
+  // No login: the server hands back the current side's notifications.
+  const { data: items = [] } = useQuery({
+    queryKey: ["notifications", view],
+    queryFn: () => fetchNotifications({ data: { view } }),
+    refetchInterval: 10000,
+  });
 
-  useEffect(() => {
-    if (!userId) return;
-    load();
-    return base44.entities.Notification.subscribe(() => load());
-  }, [userId, load]);
+  const markMutation = useMutation({
+    mutationFn: (ids) => markRead({ data: { ids } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+  });
 
+  const reload = () => queryClient.invalidateQueries({ queryKey: ["notifications"] });
   const unread = items.filter((item) => !item.read).length;
 
-  const markRead = () => {
-    const pending = items.filter((item) => !item.read);
-    if (!pending.length) return;
-    setItems((prev) => prev.map((item) => ({ ...item, read: true })));
-    pending.forEach((item) => {
-      base44.entities.Notification.update(item.id, { read: true }).catch(() => {});
-    });
+  const toggle = (next) => {
+    setOpen(next);
+    if (!next) return;
+    const ids = items.filter((item) => !item.read).map((item) => item.id);
+    if (ids.length) markMutation.mutate(ids);
   };
 
-  if (!userId) return null;
-
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (next) markRead();
-      }}
-    >
+    <Popover open={open} onOpenChange={toggle}>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -79,8 +69,8 @@ export default function NotificationBell() {
               <NotificationItem
                 key={item.id}
                 notification={item}
-                creatorSide={creatorSide}
-                onDecided={load}
+                view={view}
+                onDecided={reload}
               />
             ))
           ) : (

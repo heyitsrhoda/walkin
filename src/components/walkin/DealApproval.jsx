@@ -12,7 +12,7 @@ export default function DealApproval({ deal, side, className = "", onChange }) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: (decision) => decideDeal({ data: { deal_id: current.id, decision } }),
+    mutationFn: (decision) => decideDeal({ data: { deal_id: current.id, decision, view: side } }),
     onSuccess: (updated) => {
       setCurrent(updated);
       onChange?.(updated);

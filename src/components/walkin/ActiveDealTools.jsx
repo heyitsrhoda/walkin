@@ -23,7 +23,7 @@ export default function ActiveDealTools({ deal }) {
   const [message, setMessage] = useState("");
 
   const mutation = useMutation({
-    mutationFn: () => confirm({ data: { code: deal.promo_code } }),
+    mutationFn: () => confirm({ data: { code: deal.promo_code, view: "business" } }),
     onSuccess: (res) => {
       if (res.status === "ok") {
         setMessage(`Walk-in confirmed · ${res.walk_ins} of ${res.cap} used`);

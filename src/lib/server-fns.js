@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireUser } from "@/lib/auth-middleware";
+import { DEMO_BUSINESS_ID, getDemoCreator } from "@/lib/demo.server";
 import {
   buildNegotiationPrompt,
   DEFAULT_PERK,
@@ -45,7 +45,7 @@ async function negotiateOne({ base44, publisher, request, run_id }) {
   // A seeded demo profile has no real creator behind it: nobody to email, nothing to approve.
   const demo = !publisher.creator_signup;
 
-  const deal = await base44.entities.Deal.create({
+  const deal = await base44.asServiceRole.entities.Deal.create({
     run_id,
     run_budget: request.budget,
     business_name: request.business_name,
@@ -69,7 +69,6 @@ async function negotiateOne({ base44, publisher, request, run_id }) {
 }
 
 export const findWalkins = createServerFn({ method: "POST" })
-  .middleware([requireUser])
   .validator(
     z.object({
       brief: z.string().trim().min(3).max(400),
@@ -95,21 +94,22 @@ export const findWalkins = createServerFn({ method: "POST" })
     );
 
     // Both sides hear about every deal that passed the guardrails.
-    await notifyPendingDeals({ base44, deals, businessUserId: context.user.id });
+    await notifyPendingDeals({ base44, deals });
 
     return { run_id, budget: data.budget, deals };
   });
 
-export const latestPlan = createServerFn({ method: "GET" })
-  .middleware([requireUser])
-  .handler(async ({ context }) => {
+export const latestPlan = createServerFn({ method: "GET" }).handler(async ({ context }) => {
     const base44 = context.getBase44();
 
-    const latestPage = await base44.entities.Deal.list({ sort: "-created_date", limit: 1 });
+    const latestPage = await base44.asServiceRole.entities.Deal.list({
+      sort: "-created_date",
+      limit: 1,
+    });
     const latest = (latestPage.items ?? latestPage)[0];
     if (!latest?.run_id) return { run_id: null, budget: 0, deals: [] };
 
-    const runPage = await base44.entities.Deal.filter(
+    const runPage = await base44.asServiceRole.entities.Deal.filter(
       { run_id: latest.run_id },
       { sort: "created_date", limit: 10 },
     );
@@ -126,7 +126,6 @@ export const latestPlan = createServerFn({ method: "GET" })
   });
 
 export const liveTurn = createServerFn({ method: "POST" })
-  .middleware([requireUser])
   .validator(
     z.object({
       publisher_id: z.string().min(1).max(64),
@@ -192,7 +191,7 @@ export const liveTurn = createServerFn({ method: "POST" })
       text: message.text,
     }));
 
-    const deal = await base44.entities.Deal.create({
+    const deal = await base44.asServiceRole.entities.Deal.create({
       run_id: data.run_id || newRunId(),
       run_budget: data.budget || LIVE_BUDGET,
       business_name: "Golden Hour Coffee",
@@ -238,26 +237,16 @@ const CreatorProfileInput = z.object({
   max_cap: z.number().int().positive().max(100000),
 });
 
-async function ownedPublisher({ base44, userId }) {
-  const page = await base44.entities.Publisher.filter(
-    { created_by_id: userId, creator_signup: true },
-    { sort: "-updated_date", limit: 1 },
-  );
-  return (page.items ?? page)[0] ?? null;
-}
-
-export const myPublisher = createServerFn({ method: "GET" })
-  .middleware([requireUser])
-  .handler(({ context }) =>
-    ownedPublisher({ base44: context.getBase44(), userId: context.user.id }),
-  );
+export const myPublisher = createServerFn({ method: "GET" }).handler(async ({ context }) => {
+  const { publisher } = await getDemoCreator(context.getBase44());
+  return publisher;
+});
 
 export const saveCreatorProfile = createServerFn({ method: "POST" })
-  .middleware([requireUser])
   .validator(CreatorProfileInput)
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
-    const existing = await ownedPublisher({ base44, userId: context.user.id });
+    const { user, publisher: existing } = await getDemoCreator(base44);
 
     const payload = {
       ...data,
@@ -266,18 +255,16 @@ export const saveCreatorProfile = createServerFn({ method: "POST" })
       creator_signup: true,
     };
 
-    if (existing) return base44.entities.Publisher.update(existing.id, payload);
-    return base44.entities.Publisher.create(payload);
+    if (existing) return base44.asServiceRole.entities.Publisher.update(existing.id, payload);
+    return base44.asServiceRole.entities.Publisher.create({ ...payload, created_by_id: user?.id });
   });
 
-export const creatorInbox = createServerFn({ method: "GET" })
-  .middleware([requireUser])
-  .handler(async ({ context }) => {
+export const creatorInbox = createServerFn({ method: "GET" }).handler(async ({ context }) => {
     const base44 = context.getBase44();
-    const publisher = await ownedPublisher({ base44, userId: context.user.id });
+    const { publisher } = await getDemoCreator(base44);
     if (!publisher) return { publisher: null, deals: [] };
 
-    const page = await base44.entities.Deal.filter(
+    const page = await base44.asServiceRole.entities.Deal.filter(
       { publisher_id: publisher.id },
       { sort: "-created_date", limit: 50 },
     );
@@ -287,30 +274,32 @@ export const creatorInbox = createServerFn({ method: "GET" })
 
 // Both sides approve or decline. The app, not the model, decides the status.
 export const decideDeal = createServerFn({ method: "POST" })
-  .middleware([requireUser])
   .validator(
     z.object({
       deal_id: z.string().min(1).max(64),
       decision: z.enum(["approve", "decline"]),
+      view: z.enum(["business", "creator"]),
     }),
   )
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const deal = await base44.asServiceRole.entities.Deal.get(data.deal_id);
-    const userId = context.user.id;
 
-    const asBusiness = deal.created_by_id === userId;
-    const asCreator = deal.publisher_owner_id === userId;
-    if (!asBusiness && !asCreator) {
-      throw Object.assign(new Error("This deal isn't yours to decide."), { status: 403 });
+    // No login in the demo: the side the visitor switched to decides for that side.
+    const asBusiness = data.view === "business";
+    if (!asBusiness) {
+      const { user } = await getDemoCreator(base44);
+      if (deal.publisher_owner_id && deal.publisher_owner_id !== user?.id) {
+        throw Object.assign(new Error("This deal isn't yours to decide."), { status: 403 });
+      }
     }
 
     if (deal.status !== "Waiting for approval") return deal;
 
     const approved = data.decision === "approve";
-    const patch = {};
-    if (asBusiness) patch.business_approved = approved;
-    if (asCreator) patch.creator_approved = approved;
+    const patch = asBusiness
+      ? { business_approved: approved }
+      : { creator_approved: approved };
 
     const businessOk = patch.business_approved ?? deal.business_approved;
     const creatorOk = patch.creator_approved ?? deal.creator_approved;
@@ -329,7 +318,7 @@ export const decideDeal = createServerFn({ method: "POST" })
 
     const updated = await base44.asServiceRole.entities.Deal.update(deal.id, update);
     if (status !== "Waiting for approval") {
-      await notifyOutcome({ base44, deal: updated, actorId: userId });
+      await notifyOutcome({ base44, deal: updated, actorSide: data.view });
     }
 
     return updated;
@@ -385,10 +374,14 @@ export const redeemInfo = createServerFn({ method: "GET" })
 // Two taps on the same code can't count twice: one confirmation per code every 10 seconds.
 const CONFIRM_COOLDOWN_MS = 10_000;
 
-// Signed-in business only: staff confirm the walk-in. The app decides the cap, not the page.
+// Business side only: the app decides who may confirm a visit and what the cap is.
 export const redeemWalkIn = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .validator(z.object({ code: z.string().trim().min(1).max(32) }))
+  .validator(
+    z.object({
+      code: z.string().trim().min(1).max(32),
+      view: z.enum(["business", "creator"]),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const deal = await dealByCode({ base44, code: normalizeCode(data.code) });
@@ -396,8 +389,8 @@ export const redeemWalkIn = createServerFn({ method: "POST" })
 
     const info = publicDeal(deal);
 
-    // Only the business that signed this deal can confirm a visit.
-    if (deal.created_by_id !== context.user.id && context.user.role !== "admin") {
+    // Only the business side can confirm a visit; the creator and customers can't.
+    if (data.view !== "business") {
       return {
         status: "forbidden",
         message: `Only ${info.business_name} staff can confirm walk-ins.`,
@@ -425,7 +418,7 @@ export const redeemWalkIn = createServerFn({ method: "POST" })
       deal_id: deal.id,
       promo_code: info.promo_code,
       business: info.business_name,
-      business_user_id: deal.created_by_id || "",
+      business_user_id: DEMO_BUSINESS_ID,
       creator: info.publisher,
       creator_user_id: deal.publisher_owner_id || "",
       amount: info.final_price,
@@ -436,19 +429,12 @@ export const redeemWalkIn = createServerFn({ method: "POST" })
 
 // The shared ledger: both sides of one deal read the same rows.
 export const dealLedger = createServerFn({ method: "GET" })
-  .middleware([requireUser])
   .validator(z.object({ deal_id: z.string().min(1).max(64) }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const deal = await base44.asServiceRole.entities.Deal.get(data.deal_id);
 
-    const allowed =
-      deal.created_by_id === context.user.id ||
-      deal.publisher_owner_id === context.user.id ||
-      context.user.role === "admin";
-    if (!allowed) throw Object.assign(new Error("That ledger isn't yours."), { status: 403 });
-
-    const page = await base44.entities.WalkIn.filter(
+    const page = await base44.asServiceRole.entities.WalkIn.filter(
       { deal_id: deal.id },
       { sort: "-created_date", limit: 500 },
     );
@@ -457,9 +443,7 @@ export const dealLedger = createServerFn({ method: "GET" })
   });
 
 // Demo housekeeping: clears deals, notifications and the walk-in ledger. Users and publishers stay.
-export const resetDemo = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .handler(async ({ context }) => {
+export const resetDemo = createServerFn({ method: "POST" }).handler(async ({ context }) => {
     const base44 = context.getBase44().asServiceRole;
     const [deals, notifications, walkIns] = await Promise.all([
       base44.entities.Deal.deleteMany({}),
@@ -475,12 +459,41 @@ export const resetDemo = createServerFn({ method: "POST" })
   });
 
 // One creator for a judge to play in the live demo. Never returns the private floor.
-export const judgeCreator = createServerFn({ method: "GET" })
-  .middleware([requireUser])
-  .handler(async ({ context }) => {
+export const judgeCreator = createServerFn({ method: "GET" }).handler(async ({ context }) => {
     const page = await context
       .getBase44()
       .asServiceRole.entities.Publisher.list({ sort: "-audience_size", limit: 50 });
     const publishers = page.items ?? page;
     return publicPublisher(publishers.find((item) => item.handle) ?? publishers[0] ?? null);
+  });
+
+// The bell reads the current side's notifications, whichever view the device is on.
+export const demoNotifications = createServerFn({ method: "POST" })
+  .validator(z.object({ view: z.enum(["business", "creator"]) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const recipient =
+      data.view === "creator"
+        ? (await getDemoCreator(base44)).user?.id
+        : DEMO_BUSINESS_ID;
+    if (!recipient) return [];
+
+    const page = await base44.asServiceRole.entities.Notification.filter(
+      { recipient_id: recipient },
+      { sort: "-created_date", limit: 12 },
+    );
+    return page.items ?? page;
+  });
+
+export const markNotificationsRead = createServerFn({ method: "POST" })
+  .validator(z.object({ ids: z.array(z.string().min(1).max(64)).max(50) }))
+  .handler(async ({ data, context }) => {
+    if (!data.ids.length) return { updated: 0 };
+    const result = await context
+      .getBase44()
+      .asServiceRole.entities.Notification.updateMany(
+        { id: { $in: data.ids } },
+        { $set: { read: true } },
+      );
+    return { updated: result?.updated ?? 0 };
   });

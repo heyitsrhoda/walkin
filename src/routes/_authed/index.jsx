@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
 import { findWalkins, latestPlan } from "@/lib/server-fns";
@@ -11,11 +11,6 @@ import JudgeMode from "@/components/walkin/JudgeMode";
 import useLiveDeals from "@/hooks/useLiveDeals";
 
 export const Route = createFileRoute("/_authed/")({
-  beforeLoad: ({ context }) => {
-    const type = context.user?.account_type;
-    if (!type) throw redirect({ to: "/welcome" });
-    if (type === "creator") throw redirect({ to: "/creator" });
-  },
   validateSearch: (search) => ({
     deal: typeof search.deal === "string" ? search.deal : undefined,
   }),
