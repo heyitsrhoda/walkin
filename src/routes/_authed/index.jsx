@@ -99,9 +99,13 @@ function HomePage() {
 
       <BriefBox onSubmit={(payload) => mutation.mutate(payload)} pending={mutation.isPending} />
 
-      {mutation.isError || slow ? (
+      {mutation.isError ? (
         <p className="rounded-2xl border border-border bg-secondary/40 px-5 py-4 text-[13px] text-muted-foreground">
-          Our agent is taking a moment, try again.
+          The calls didn't come back. Tap “Find my walk-ins” to run them again.
+        </p>
+      ) : slow ? (
+        <p className="rounded-2xl border border-border bg-secondary/40 px-5 py-4 text-[13px] text-muted-foreground">
+          Still on the phone with the outlets — a few more seconds.
         </p>
       ) : null}
 
@@ -126,7 +130,7 @@ function HomePage() {
                   Today's calls
                 </p>
                 <h2 className="mt-2 font-display text-3xl tracking-tight text-foreground">
-                  Three outlets, three answers
+                  {runDeals.length === 3 ? "Three outlets, three answers" : "What came back"}
                 </h2>
               </div>
             </div>

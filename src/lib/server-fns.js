@@ -89,12 +89,29 @@ export const findWalkins = createServerFn({ method: "POST" })
     const picks = pickPublishers(publishers, data);
 
     const run_id = newRunId();
-    const deals = await Promise.all(
+    if (!picks.length) return { run_id, budget: data.budget, deals: [] };
+
+    // One outlet's call failing must never blank the whole demo: keep the answers that came back.
+    const settled = await Promise.allSettled(
       picks.map((publisher) => negotiateOne({ base44, publisher, request: data, run_id })),
     );
+    const deals = settled
+      .filter((result) => result.status === "fulfilled")
+      .map((result) => result.value);
 
-    // Both sides hear about every deal that passed the guardrails.
-    await notifyPendingDeals({ base44, deals });
+    if (!deals.length) {
+      const failure = settled.find((result) => result.status === "rejected");
+      throw Object.assign(new Error(failure?.reason?.message || "No deals came back"), {
+        status: 502,
+      });
+    }
+
+    // Both sides hear about every deal that passed the guardrails. A bell that fails is not a failed call.
+    try {
+      await notifyPendingDeals({ base44, deals });
+    } catch {
+      // The deals themselves are the demo.
+    }
 
     return { run_id, budget: data.budget, deals };
   });
