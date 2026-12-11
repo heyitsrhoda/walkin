@@ -3,6 +3,14 @@
   "name": "Deal",
   "description": "A negotiated placement with a local outlet, paid per walk-in.",
   "properties": {
+    "run_id": {
+      "type": "string",
+      "description": "Groups the deals negotiated together for one brief"
+    },
+    "run_budget": {
+      "type": "number",
+      "description": "The budget the business set for this run, in dollars"
+    },
     "publisher": {
       "type": "string",
       "description": "Outlet name at the time of the deal"

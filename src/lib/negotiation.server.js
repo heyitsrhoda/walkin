@@ -1,5 +1,6 @@
 const SENDER_LIMIT = 14;
 const TEXT_LIMIT = 600;
+const MUST_INCLUDE = "@brooklynbitesback";
 
 export const NEGOTIATION_SCHEMA = {
   type: "object",
@@ -19,52 +20,87 @@ export const NEGOTIATION_SCHEMA = {
     final_price: { type: "number", description: "Agreed price per walk-in. 0 when rejected." },
     cap: { type: "integer", description: "Agreed number of walk-ins. 0 when rejected." },
     status: { type: "string", enum: ["Approved", "Rejected"] },
-    reason: { type: "string", description: "One or two sentences explaining the outcome." },
-    promo_code: { type: "string", description: "Redemption code, or an empty string when rejected." },
+    reason: { type: "string", description: "One short sentence explaining the outcome." },
+    promo_code: { type: "string", description: "Always an empty string. The system assigns codes." },
   },
   required: ["messages", "final_price", "cap", "status", "reason", "promo_code"],
 };
 
+const money = (value) => {
+  const amount = Number(value) || 0;
+  return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
+};
+
+export const wantedCap = (publisher, request) => {
+  const maxCap = Math.max(1, Math.round(Number(publisher.max_cap) || 1));
+  const perWalkIn = Number(request.max_price) || 0;
+  const affordable = perWalkIn > 0 ? Math.floor((Number(request.budget) || 0) / perWalkIn) : maxCap;
+  return Math.max(1, Math.min(maxCap, affordable || maxCap));
+};
+
+export function pickPublishers(publishers, request) {
+  const must = publishers.find(
+    (publisher) => String(publisher.name || "").trim().toLowerCase() === MUST_INCLUDE,
+  );
+  const hood = String(request.neighborhood || "").trim().toLowerCase();
+  const target = Number(request.max_price) || 0;
+
+  const score = (publisher) => {
+    const sameHood = String(publisher.neighborhood || "").trim().toLowerCase() === hood ? 2 : 0;
+    const affordable = target > 0 && Number(publisher.asking_price) <= target ? 1 : 0;
+    return sameHood + affordable;
+  };
+
+  const ranked = publishers
+    .filter((publisher) => publisher.id !== must?.id)
+    .sort(
+      (a, b) =>
+        score(b) - score(a) || (Number(b.audience_size) || 0) - (Number(a.audience_size) || 0),
+    )
+    .slice(0, 2);
+
+  return must ? [must, ...ranked] : ranked;
+}
+
 export function buildNegotiationPrompt({ publisher, request }) {
   const asking = Number(publisher.asking_price) || 0;
   const floor = Number(publisher.min_price) || 0;
-  const maxCap = Number(publisher.max_cap) || 0;
-  const target = Number(request.target_price) || 0;
-  const wanted = Math.min(Number(request.cap) || 1, maxCap);
+  const target = Number(request.max_price) || 0;
+  const wanted = wantedCap(publisher, request);
 
-  return `You are the media buyer inside WalkIn, a tool that buys real walk-ins for neighborhood restaurants and cafés. You pay only for customers who redeem a code at the door, never for impressions.
+  return `You are the media buyer inside WalkIn. WalkIn buys real walk-ins for neighborhood restaurants and cafés: the business pays only for customers who redeem a code at the door, never for impressions.
 
 THE BUSINESS YOU BUY FOR
-- Name: ${request.business_name || "A neighborhood spot"}
-- Kind of place: ${request.business_type || "restaurant or café"}
-- Neighborhood: ${request.neighborhood || publisher.neighborhood}
-- What they are promoting: ${request.offer || "a walk-in offer for new neighbors"}
+- Name: ${request.business_name}
+- Neighborhood: ${request.neighborhood}
+- What is slow and what they want: ${request.brief}
+- Kind of place: a neighborhood café
 
-THE PUBLISHER YOU ARE NEGOTIATING WITH
+THE OUTLET AND THEIR AGENT
 - Name: ${publisher.name}
 - Type: ${publisher.type}
 - Audience: ${publisher.audience_description}
 - Audience size: ${publisher.audience_size}
 - Neighborhood: ${publisher.neighborhood}
 - Asking price per walk-in: $${asking.toFixed(2)}
-- Their floor, never accept below: $${floor.toFixed(2)}
-- Maximum walk-ins they can deliver: ${maxCap}
+- Their secret floor, never accept below: $${floor.toFixed(2)}
+- Maximum walk-ins they can deliver: ${publisher.max_cap}
 
 YOUR TERMS
 - You will not pay more than $${target.toFixed(2)} per walk-in.
 - You want ${wanted} walk-ins.
 
-Write a realistic text thread between "buyer" (you: calm, specific, friendly, uses one concrete detail about their audience) and "publisher" (the outlet owner: proud of their audience, protective of reader trust, negotiates).
+Write a realistic text thread between "buyer" (you: calm, specific, friendly, one concrete detail about their audience) and "publisher" (the outlet's agent: proud of the audience, protective of reader trust, negotiates hard).
 Rules:
-- 6 to 10 messages, alternating, the buyer speaks first and last.
-- Each message is under 45 words. No emoji.
-- The publisher never accepts below their floor of $${floor.toFixed(2)}.
+- 4 to 8 messages, alternating, the buyer speaks first and last.
+- Each message is under 40 words. No emoji.
+- The publisher never accepts below $${floor.toFixed(2)}.
 - The buyer never offers above $${target.toFixed(2)}.
-- If $${target.toFixed(2)} is at least $${floor.toFixed(2)}, close the deal at a price between the floor and the buyer's target, as close to the target as the publisher will go. The agreed cap is ${wanted}.
-- If $${target.toFixed(2)} is below $${floor.toFixed(2)}, the publisher politely declines and no deal happens.
+- If $${target.toFixed(2)} is at least $${floor.toFixed(2)}, close the deal between the floor and the buyer's limit, as close to the limit as the publisher will go, with a cap of ${wanted}.
+- If $${target.toFixed(2)} is below $${floor.toFixed(2)}, the agent politely declines and no deal happens.
 - Mention the business's neighborhood and one specific thing about the outlet's audience.
-- On an approved deal, invent a promo code in the format WALKIN-<3 letters from the publisher name>-<2 digits>. On a rejection, promo_code is an empty string.
-- reason: one or two sentences in the buyer's voice explaining the outcome to the owner.
+- reason: one sentence in the buyer's voice explaining the outcome to the owner.
+- promo_code: always an empty string.
 
 Return only the JSON object described by the schema.`;
 }
@@ -82,16 +118,15 @@ const initialsOf = (name) =>
     .toUpperCase() || "WLK";
 
 const generateCode = (publisherName) => {
-  const suffix = Math.random().toString(36).slice(2, 4).toUpperCase().padEnd(2, "X");
+  const suffix = Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, "X");
   return `WALKIN-${initialsOf(publisherName)}-${suffix}`;
 };
 
 export function normalizeDeal({ raw, publisher, request }) {
   const asking = Number(publisher.asking_price) || 0;
   const floor = Number(publisher.min_price) || 0;
-  const maxCap = Number(publisher.max_cap) || 0;
-  const target = Number(request.target_price) || 0;
-  const wanted = Math.min(Number(request.cap) || 1, maxCap);
+  const target = Number(request.max_price) || 0;
+  const wanted = wantedCap(publisher, request);
 
   const messages = Array.isArray(raw?.messages)
     ? raw.messages
@@ -103,10 +138,10 @@ export function normalizeDeal({ raw, publisher, request }) {
         }))
     : [];
 
-  const fallbackReason =
-    target >= floor
-      ? "The publisher held firm above your budget, so no placement was booked."
-      : `Their floor of $${floor.toFixed(2)} per walk-in is above what you were willing to pay, so they passed.`;
+  const rejectedReason =
+    target < floor
+      ? `No deal: they wouldn't go below ${money(floor)} per walk-in, above your ${money(target)} limit.`
+      : `No deal: they held firm above your ${money(target)} limit.`;
 
   if (raw?.status !== "Approved" || target < floor || !messages.length) {
     return {
@@ -114,7 +149,7 @@ export function normalizeDeal({ raw, publisher, request }) {
       final_price: 0,
       cap: 0,
       status: "Rejected",
-      reason: String(raw?.reason || fallbackReason).slice(0, 500),
+      reason: rejectedReason,
       promo_code: "",
     };
   }
@@ -123,7 +158,7 @@ export function normalizeDeal({ raw, publisher, request }) {
   const rawPrice = Number(raw?.final_price) || target;
   const finalPrice = Math.round(Math.min(Math.max(rawPrice, floor), ceiling) * 100) / 100;
   const rawCap = Math.round(Number(raw?.cap) || wanted);
-  const cap = Math.max(1, Math.min(rawCap, wanted, maxCap));
+  const cap = Math.max(1, Math.min(rawCap, wanted));
 
   return {
     messages,
@@ -131,7 +166,7 @@ export function normalizeDeal({ raw, publisher, request }) {
     cap,
     status: "Approved",
     reason: String(
-      raw?.reason || `Closed at $${finalPrice.toFixed(2)} per walk-in for up to ${cap} neighbors.`,
+      raw?.reason || `Closed at ${money(finalPrice)} per walk-in for up to ${cap} walk-ins.`,
     ).slice(0, 500),
     promo_code: cleanCode(raw?.promo_code) || generateCode(publisher.name),
   };
