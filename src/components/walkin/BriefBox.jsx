@@ -10,25 +10,21 @@ export default function BriefBox({ onSubmit, pending }) {
   const [brief, setBrief] = useState(DEFAULT_BRIEF);
   const [budget, setBudget] = useState("3000");
   const [maxPrice, setMaxPrice] = useState("8");
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
 
   const handleSubmit = (event) => {
     event.preventDefault();
     const spend = Number(budget);
     const perWalkIn = Number(maxPrice);
-    if (!brief.trim()) {
-      setError("Tell your media buyer what's slow.");
+    const next = {};
+    if (!brief.trim()) next.brief = "Tell us what's slow so your agent has something to work with.";
+    if (!spend || spend <= 0) next.budget = "Add a budget above $0.";
+    if (!perWalkIn || perWalkIn <= 0) next.maxPrice = "Set the most you'll pay per walk-in, above $0.";
+    if (Object.keys(next).length) {
+      setErrors(next);
       return;
     }
-    if (!spend || spend <= 0) {
-      setError("Set a budget.");
-      return;
-    }
-    if (!perWalkIn || perWalkIn <= 0) {
-      setError("Set the most you'll pay per walk-in.");
-      return;
-    }
-    setError("");
+    setErrors({});
     onSubmit({
       brief: brief.trim(),
       budget: spend,
@@ -54,6 +50,9 @@ export default function BriefBox({ onSubmit, pending }) {
           aria-label="What's slow and what you want"
           className="resize-none rounded-2xl border-border bg-background/60 text-[15px] leading-relaxed"
         />
+        {errors.brief ? (
+          <p className="text-[12.5px] leading-relaxed text-destructive">{errors.brief}</p>
+        ) : null}
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
@@ -74,6 +73,9 @@ export default function BriefBox({ onSubmit, pending }) {
                 className="h-11 rounded-xl pl-7 tabular-nums"
               />
             </div>
+            {errors.budget ? (
+              <p className="mt-1.5 text-[12px] leading-relaxed text-destructive">{errors.budget}</p>
+            ) : null}
           </label>
 
           <label className="block">
@@ -94,10 +96,13 @@ export default function BriefBox({ onSubmit, pending }) {
                 className="h-11 rounded-xl pl-7 tabular-nums"
               />
             </div>
+            {errors.maxPrice ? (
+              <p className="mt-1.5 text-[12px] leading-relaxed text-destructive">
+                {errors.maxPrice}
+              </p>
+            ) : null}
           </label>
         </div>
-
-        {error ? <p className="text-[13px] text-destructive">{error}</p> : null}
 
         <Button
           type="submit"

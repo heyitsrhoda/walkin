@@ -5,6 +5,8 @@ import MessageThread from "@/components/walkin/MessageThread";
 import LiveNegotiation from "@/components/walkin/LiveNegotiation";
 import DealTerms from "@/components/walkin/DealTerms";
 import DealApproval from "@/components/walkin/DealApproval";
+import DealResultBadge from "@/components/walkin/DealResultBadge";
+import GuardrailCheck from "@/components/walkin/GuardrailCheck";
 import WalkInLedger from "@/components/walkin/WalkInLedger";
 import { STATUS_TONE, compact, price, typeLabel } from "@/lib/format";
 
@@ -67,8 +69,13 @@ export default function DealCard({ deal, runId, budget, onLiveDeal }) {
       </div>
 
       <footer className="border-t border-border/60 bg-secondary/30 px-6 py-5">
-        {current.final_price ? <DealTerms deal={current} /> : null}
-        <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">{current.reason}</p>
+        <DealResultBadge deal={current} />
+        {current.final_price ? (
+          <div className="mt-4">
+            <DealTerms deal={current} />
+          </div>
+        ) : null}
+        <GuardrailCheck deal={current} budget={budget} />
 
         {current.status === "Waiting for approval" ? (
           <DealApproval

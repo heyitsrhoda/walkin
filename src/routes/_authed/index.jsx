@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import BriefBox from "@/components/walkin/BriefBox";
 import DealCard from "@/components/walkin/DealCard";
 import RedeemCodeBox from "@/components/walkin/RedeemCodeBox";
+import HowItWorks from "@/components/walkin/HowItWorks";
 import JudgeMode from "@/components/walkin/JudgeMode";
 
 export const Route = createFileRoute("/_authed/")({
@@ -27,6 +28,7 @@ function HomePage() {
   const [fresh, setFresh] = useState(null);
   const [liveDeals, setLiveDeals] = useState([]);
   const [judgeOpen, setJudgeOpen] = useState(false);
+  const [slow, setSlow] = useState(false);
   const queryClient = useQueryClient();
   const { deal: focusDeal } = Route.useSearch();
 
@@ -45,13 +47,27 @@ function HomePage() {
     },
   });
 
+  // The agent can stall: after 40 seconds, say so instead of leaving the page hanging.
+  useEffect(() => {
+    if (!mutation.isPending) {
+      setSlow(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlow(true), 40000);
+    return () => clearTimeout(timer);
+  }, [mutation.isPending]);
+
   // Once an approval lands, the saved run carries newer statuses than the run we just negotiated.
   const plan = fresh && saved?.run_id !== fresh.run_id ? fresh : (saved ?? fresh);
   const runDeals = plan?.deals ?? [];
   const deals = [...runDeals, ...liveDeals];
-  const pending = runDeals.filter(
-    (deal) => deal.status === "Waiting for approval" && !deal.business_approved,
-  ).length;
+  const step = mutation.isPending
+    ? 2
+    : deals.some((deal) => deal.status === "Active")
+      ? 4
+      : deals.length
+        ? 3
+        : 1;
 
   const addLiveDeal = (deal) =>
     setLiveDeals((prev) => (prev.some((item) => item.id === deal.id) ? prev : [...prev, deal]));
@@ -70,6 +86,9 @@ function HomePage() {
           neighbors already follow, negotiates the price down, and you pay only for the customers who
           walk through your door.
         </p>
+
+        <HowItWorks active={step} className="mt-8" />
+
         <Button
           variant="outline"
           onClick={() => setJudgeOpen(true)}
@@ -82,9 +101,9 @@ function HomePage() {
 
       <BriefBox onSubmit={(payload) => mutation.mutate(payload)} pending={mutation.isPending} />
 
-      {mutation.isError ? (
-        <p className="rounded-2xl border border-destructive/30 bg-destructive/5 px-5 py-4 text-[13px] text-destructive">
-          The calls dropped. Give it another go in a moment.
+      {mutation.isError || slow ? (
+        <p className="rounded-2xl border border-border bg-secondary/40 px-5 py-4 text-[13px] text-muted-foreground">
+          Our agent is taking a moment, try again.
         </p>
       ) : null}
 
@@ -111,17 +130,6 @@ function HomePage() {
                 <h2 className="mt-2 font-display text-3xl tracking-tight text-foreground">
                   Three outlets, three answers
                 </h2>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                  {runDeals.filter((deal) => deal.status === "Active").length} of {runDeals.length}{" "}
-                  active
-                </p>
-                {pending ? (
-                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-accent">
-                    {pending} need your approval
-                  </p>
-                ) : null}
               </div>
             </div>
 
