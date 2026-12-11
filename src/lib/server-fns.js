@@ -429,10 +429,6 @@ export const dealLedger = createServerFn({ method: "GET" })
 export const resetDemo = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
-    if (context.user.role !== "admin") {
-      throw Object.assign(new Error("Only the app owner can reset the demo."), { status: 403 });
-    }
-
     const base44 = context.getBase44().asServiceRole;
     const [deals, notifications, walkIns] = await Promise.all([
       base44.entities.Deal.deleteMany({}),

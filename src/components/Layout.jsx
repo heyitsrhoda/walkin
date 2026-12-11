@@ -81,7 +81,7 @@ export default function Layout({ children }) {
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
               WalkIn · Park Slope, Brooklyn
             </p>
-            {user?.role === "admin" ? <ResetDemoButton /> : null}
+            <ResetDemoButton />
           </div>
         </div>
       </footer>

@@ -88,7 +88,7 @@ export default function BriefBox({ onSubmit, pending }) {
                 type="number"
                 inputMode="decimal"
                 min="0"
-                step="any"
+                step="1"
                 value={maxPrice}
                 onChange={(event) => setMaxPrice(event.target.value)}
                 className="h-11 rounded-xl pl-7 tabular-nums"

@@ -79,10 +79,10 @@ export function normalizeLiveTurn({ raw, publisher }) {
   const reply = String(raw?.reply || "").trim().slice(0, 600);
   const stance = ["agreed", "walked_away"].includes(raw?.stance) ? raw.stance : "negotiating";
   const price = Math.round((Number(raw?.price) || parsePrice(reply)) * 100) / 100;
-  const content_fee =
-    Math.round(
-      (Number(raw?.content_fee) || Number(publisher.content_fee) || 0) * 100,
-    ) / 100;
+  // The creator's fee is theirs: the agent may not talk it below half the profile fee.
+  const profileFee = Math.max(0, Number(publisher.content_fee) || 0);
+  const agreedFee = Number(raw?.content_fee) || profileFee;
+  const content_fee = Math.round(Math.max(agreedFee, profileFee / 2) * 100) / 100;
   const cap = Math.max(1, Math.min(Math.round(Number(raw?.cap) || maxCap), maxCap));
 
   if (stance === "agreed" && price <= 0) {
