@@ -1,0 +1,111 @@
+{
+  "type": "object",
+  "name": "Deal",
+  "description": "A negotiated placement with a local outlet, paid per walk-in.",
+  "properties": {
+    "publisher": {
+      "type": "string",
+      "description": "Outlet name at the time of the deal"
+    },
+    "publisher_id": {
+      "type": "string",
+      "description": "Publisher record this deal was negotiated with"
+    },
+    "messages": {
+      "type": "array",
+      "description": "The negotiation thread, oldest message first",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sender": {
+            "type": "string",
+            "enum": [
+              "buyer",
+              "publisher"
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sender",
+          "text"
+        ]
+      }
+    },
+    "final_price": {
+      "type": "number",
+      "description": "Agreed price per walk-in, in dollars"
+    },
+    "cap": {
+      "type": "number",
+      "description": "Agreed number of walk-ins"
+    },
+    "status": {
+      "type": "string",
+      "description": "Outcome of the negotiation",
+      "enum": [
+        "Approved",
+        "Rejected"
+      ],
+      "enumColors": [
+        "green",
+        "red"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "description": "Why the publisher said yes or no"
+    },
+    "promo_code": {
+      "type": "string",
+      "description": "Redemption code customers use at the door"
+    }
+  },
+  "required": [
+    "publisher",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

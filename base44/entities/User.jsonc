@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "name": "User",
+  "description": "App user, with the business brief WalkIn negotiates on behalf of.",
+  "properties": {
+    "business_name": {
+      "type": "string",
+      "description": "Name of the restaurant or caf\u00e9"
+    },
+    "business_type": {
+      "type": "string",
+      "description": "Caf\u00e9, restaurant, bakery or bar"
+    },
+    "business_offer": {
+      "type": "string",
+      "description": "The walk-in offer being promoted"
+    },
+    "business_neighborhood": {
+      "type": "string",
+      "description": "Neighborhood the business serves"
+    }
+  }
+}

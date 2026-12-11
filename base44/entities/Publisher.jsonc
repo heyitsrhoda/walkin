@@ -1,0 +1,76 @@
+{
+  "type": "object",
+  "name": "Publisher",
+  "description": "Local newsletters, podcasts and creators that sell paid placements per walk-in.",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name of the outlet or creator"
+    },
+    "type": {
+      "type": "string",
+      "description": "Kind of outlet",
+      "enum": [
+        "newsletter",
+        "podcast",
+        "instagram"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "pink"
+      ]
+    },
+    "audience_description": {
+      "type": "string",
+      "description": "Who reads, listens or follows them"
+    },
+    "audience_size": {
+      "type": "number",
+      "description": "Subscribers, listeners or followers"
+    },
+    "neighborhood": {
+      "type": "string",
+      "description": "Neighborhood the audience lives in"
+    },
+    "asking_price": {
+      "type": "number",
+      "description": "Asking price per walk-in, in dollars"
+    },
+    "min_price": {
+      "type": "number",
+      "description": "Lowest price per walk-in they will accept"
+    },
+    "max_cap": {
+      "type": "number",
+      "description": "Most walk-ins they can deliver in a campaign"
+    }
+  },
+  "required": [
+    "name",
+    "type",
+    "audience_size",
+    "neighborhood",
+    "asking_price",
+    "min_price",
+    "max_cap"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
