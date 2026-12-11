@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import QrCode from "@/components/walkin/QrCode";
 
-export default function PromoCodeCard({ deal }) {
+export default function PromoCodeCard({ deal, label = "Your promo code", note }) {
   const [origin, setOrigin] = useState("");
 
   useEffect(() => {
@@ -12,6 +12,7 @@ export default function PromoCodeCard({ deal }) {
   }, []);
 
   const link = origin && deal.promo_code ? `${origin}/redeem/${deal.promo_code}` : "";
+  const caption = note || `Add this to your post. Customers show it at ${deal.business_name}.`;
 
   const copy = async () => {
     try {
@@ -23,7 +24,7 @@ export default function PromoCodeCard({ deal }) {
   };
 
   return (
-    <div className="mt-4 rounded-2xl border border-dashed border-accent/40 bg-accent/5 p-4">
+    <div className="rounded-2xl border border-dashed border-accent/40 bg-accent/5 p-4">
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
         <div className="shrink-0 rounded-xl border border-border/70 bg-white p-2">
           <QrCode value={link} />
@@ -31,14 +32,12 @@ export default function PromoCodeCard({ deal }) {
 
         <div className="min-w-0 flex-1 text-center sm:text-left">
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
-            Your promo code
+            {label}
           </p>
           <p className="mt-1 break-all font-mono text-[15px] tracking-[0.08em] text-foreground">
-            {deal.promo_code}
+            {deal.promo_code || "No code yet"}
           </p>
-          <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
-            Add this to your post. Customers show it at {deal.business_name}.
-          </p>
+          <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">{caption}</p>
 
           <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
             <Button variant="outline" size="sm" onClick={copy} className="rounded-full text-[12px]">

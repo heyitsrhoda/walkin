@@ -69,7 +69,7 @@ export default function RedeemCodeBox() {
           className="h-11 rounded-xl font-mono text-[13px] tracking-[0.06em] uppercase"
         />
         <Button type="submit" disabled={mutation.isPending || !code.trim()} className="h-11 rounded-xl px-5">
-          Confirm walk-in
+          Redeem code
         </Button>
       </form>
 

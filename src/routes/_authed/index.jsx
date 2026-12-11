@@ -6,7 +6,6 @@ import { findWalkins, latestPlan } from "@/lib/server-fns";
 import { Button } from "@/components/ui/button";
 import BriefBox from "@/components/walkin/BriefBox";
 import DealCard from "@/components/walkin/DealCard";
-import RedeemCodeBox from "@/components/walkin/RedeemCodeBox";
 import HowItWorks from "@/components/walkin/HowItWorks";
 import JudgeMode from "@/components/walkin/JudgeMode";
 
@@ -163,7 +162,6 @@ function HomePage() {
             </section>
           ) : null}
 
-          {deals.some((deal) => deal.status === "Active") ? <RedeemCodeBox /> : null}
         </>
       ) : null}
 

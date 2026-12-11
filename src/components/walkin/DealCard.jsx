@@ -8,6 +8,7 @@ import DealApproval from "@/components/walkin/DealApproval";
 import DealResultBadge from "@/components/walkin/DealResultBadge";
 import GuardrailCheck from "@/components/walkin/GuardrailCheck";
 import WalkInLedger from "@/components/walkin/WalkInLedger";
+import ActiveDealTools from "@/components/walkin/ActiveDealTools";
 import { STATUS_TONE, compact, price, typeLabel } from "@/lib/format";
 
 export default function DealCard({ deal, runId, budget, onLiveDeal }) {
@@ -86,7 +87,12 @@ export default function DealCard({ deal, runId, budget, onLiveDeal }) {
           />
         ) : null}
 
-        {current.status === "Active" ? <WalkInLedger deal={current} /> : null}
+        {current.status === "Active" ? (
+          <>
+            <ActiveDealTools deal={current} />
+            <WalkInLedger deal={current} />
+          </>
+        ) : null}
       </footer>
 
       {playing ? (
