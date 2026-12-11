@@ -18,7 +18,7 @@ export default function NotificationBell() {
   const { data: items = [] } = useQuery({
     queryKey: ["notifications", view],
     queryFn: () => fetchNotifications({ data: { view } }),
-    refetchInterval: 10000,
+    refetchInterval: 30000,
   });
 
   const markMutation = useMutation({

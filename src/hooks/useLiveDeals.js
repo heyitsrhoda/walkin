@@ -23,7 +23,9 @@ export default function useLiveDeals() {
       }, 400);
     };
 
-    const poll = setInterval(refresh, 6000);
+    // A slow fallback, not the main channel: every tick re-reads the page's data, and the
+    // demo's server calls share one rate budget across every visitor.
+    const poll = setInterval(refresh, 15000);
     let offDeals;
     let offWalkIns;
     try {
