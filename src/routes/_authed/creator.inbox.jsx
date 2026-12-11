@@ -58,7 +58,7 @@ function InboxPage() {
         <div className="space-y-5">
           {deals.map((deal) => (
             <div key={deal.id} id={`deal-${deal.id}`}>
-              <InboxDeal deal={deal} publisherName={publisher.name} />
+              <InboxDeal deal={deal} publisher={publisher} />
             </div>
           ))}
         </div>

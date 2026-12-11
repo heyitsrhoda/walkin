@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const REVEAL_MS = 550;
@@ -8,9 +8,15 @@ export default function MessageThread({
   publisherName,
   publisherLabel,
   animate = true,
+  onDone,
 }) {
   const total = messages.length;
   const [visible, setVisible] = useState(animate ? 0 : total);
+  const done = useRef(onDone);
+
+  useEffect(() => {
+    done.current = onDone;
+  }, [onDone]);
 
   useEffect(() => {
     if (!animate) {
@@ -23,7 +29,10 @@ export default function MessageThread({
     const timer = setInterval(() => {
       index += 1;
       setVisible(index);
-      if (index >= total) clearInterval(timer);
+      if (index >= total) {
+        clearInterval(timer);
+        done.current?.();
+      }
     }, REVEAL_MS);
     return () => clearInterval(timer);
   }, [total, animate]);
