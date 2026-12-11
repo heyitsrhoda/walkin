@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
-const REVEAL_MS = 550;
+const REVEAL_MS = 130;
 
 export default function MessageThread({
   messages = [],
