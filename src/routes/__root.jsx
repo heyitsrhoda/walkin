@@ -4,6 +4,7 @@ import { NotFound } from "@/components/NotFound";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/AuthContext";
 import { Base44Scripts } from "base44:document";
+import { logoDataUri } from "@/lib/brand";
 import appCss from "@/index.css?url";
 
 export const Route = createRootRoute({
@@ -20,6 +21,8 @@ export const Route = createRootRoute({
       },
     ],
     links: [
+      { rel: "icon", type: "image/svg+xml", href: logoDataUri("dark") },
+      { rel: "apple-touch-icon", href: logoDataUri("dark") },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

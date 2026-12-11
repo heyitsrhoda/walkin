@@ -3,6 +3,7 @@ import { LogOut } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import NotificationBell from "@/components/NotificationBell";
+import BrandMark from "@/components/BrandMark";
 import ResetDemoButton from "@/components/ResetDemoButton";
 
 export default function Layout({ children }) {
@@ -17,7 +18,8 @@ export default function Layout({ children }) {
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <div className="flex items-center gap-5">
-            <Link to={isCreator ? "/creator" : "/"} className="flex items-baseline gap-2.5">
+            <Link to={isCreator ? "/creator" : "/"} className="flex items-center gap-2.5">
+              <BrandMark className="h-8 w-8 shrink-0" />
               <span className="font-display text-[26px] leading-none tracking-tight text-foreground">
                 WalkIn
               </span>
