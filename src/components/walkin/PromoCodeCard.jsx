@@ -26,8 +26,8 @@ export default function PromoCodeCard({ deal, label = "Your promo code", note })
   return (
     <div className="rounded-2xl border border-dashed border-accent/40 bg-accent/5 p-4">
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-        <div className="shrink-0 rounded-xl border border-border/70 bg-white p-2">
-          <QrCode value={link} />
+        <div className="shrink-0 rounded-xl border border-border/70 bg-white p-2.5">
+          <QrCode value={link} size={168} />
         </div>
 
         <div className="min-w-0 flex-1 text-center sm:text-left">

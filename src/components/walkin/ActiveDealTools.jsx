@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { redeemWalkIn } from "@/lib/server-fns";
 import PromoCodeCard from "@/components/walkin/PromoCodeCard";
 import RedeemCodeBox from "@/components/walkin/RedeemCodeBox";
+import WalkInLedger from "@/components/walkin/WalkInLedger";
 
 const REASONS = {
   not_found: "That code doesn't exist.",
@@ -38,6 +39,8 @@ export default function ActiveDealTools({ deal }) {
         label="This deal's promo code"
         note="Customers show this at the counter. Confirm the walk-in here when they do."
       />
+
+      <WalkInLedger deal={deal} />
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
         <Button

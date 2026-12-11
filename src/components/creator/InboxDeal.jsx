@@ -33,6 +33,7 @@ export default function InboxDeal({ deal, publisherName }) {
       {current.status === "Active" ? (
         <div className="px-6 pt-6">
           <PromoCodeCard deal={current} />
+          <WalkInLedger deal={current} />
         </div>
       ) : null}
 
@@ -47,7 +48,6 @@ export default function InboxDeal({ deal, publisherName }) {
       <footer className="border-t border-border/60 bg-secondary/30 px-6 py-5">
         {agreed ? <DealTerms deal={current} /> : null}
         <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">{current.reason}</p>
-        {current.status === "Active" ? <WalkInLedger deal={current} /> : null}
 
         {current.status === "Waiting for approval" ? (
           <DealApproval
