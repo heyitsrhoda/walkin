@@ -1,0 +1,72 @@
+{
+  "type": "object",
+  "name": "WalkIn",
+  "description": "One confirmed walk-in against an active deal: which code was shown at the door and what that visit costs the business.",
+  "properties": {
+    "deal_id": {
+      "type": "string",
+      "description": "Deal this walk-in belongs to"
+    },
+    "promo_code": {
+      "type": "string",
+      "description": "Code the customer showed at the door"
+    },
+    "business": {
+      "type": "string",
+      "description": "Business the walk-in happened at"
+    },
+    "business_user_id": {
+      "type": "string",
+      "description": "User id of the business that owes for this walk-in"
+    },
+    "creator": {
+      "type": "string",
+      "description": "Creator whose post brought the customer in"
+    },
+    "creator_user_id": {
+      "type": "string",
+      "description": "User id of the creator who earns on this walk-in"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Price per walk-in owed to the creator"
+    }
+  },
+  "required": [
+    "deal_id",
+    "promo_code",
+    "amount"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.business_user_id": "{{user.id}}"
+        },
+        {
+          "data.creator_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { findWalkins, latestPlan } from "@/lib/server-fns";
 import BriefBox from "@/components/walkin/BriefBox";
 import DealCard from "@/components/walkin/DealCard";
 import PlanSummary from "@/components/walkin/PlanSummary";
+import RedeemCodeBox from "@/components/walkin/RedeemCodeBox";
 
 export const Route = createFileRoute("/_authed/")({
   beforeLoad: ({ context }) => {
@@ -141,6 +142,8 @@ function HomePage() {
               ))}
             </section>
           ) : null}
+
+          {deals.some((deal) => deal.status === "Active") ? <RedeemCodeBox /> : null}
 
           <PlanSummary deals={deals} budget={plan?.budget ?? 0} />
         </>

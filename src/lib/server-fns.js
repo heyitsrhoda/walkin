@@ -320,3 +320,99 @@ export const decideDeal = createServerFn({ method: "POST" })
 
     return updated;
   });
+
+const normalizeCode = (value) =>
+  String(value || "")
+    .trim()
+    .toUpperCase()
+    .slice(0, 32);
+
+// What a code holder (or the redeem page) may see about a deal.
+const publicDeal = (deal) => ({
+  id: deal.id,
+  business_name: deal.business_name || "Golden Hour Coffee",
+  publisher: deal.publisher,
+  perk: deal.perk || "",
+  content_fee: Number(deal.content_fee) || 0,
+  final_price: Number(deal.final_price) || 0,
+  cap: Math.max(0, Math.round(Number(deal.cap) || 0)),
+  promo_code: deal.promo_code || "",
+  status: deal.status,
+});
+
+async function dealByCode({ base44, code }) {
+  if (!code) return null;
+  const page = await base44.asServiceRole.entities.Deal.filter(
+    { promo_code: code },
+    { limit: 1 },
+  );
+  return (page.items ?? page)[0] ?? null;
+}
+
+const walkInCount = (base44, dealId) =>
+  base44.asServiceRole.entities.WalkIn.count({ deal_id: dealId });
+
+// Public: the redeem page a customer opens from the QR code.
+export const redeemInfo = createServerFn({ method: "GET" })
+  .validator(z.object({ code: z.string().trim().min(1).max(32) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const deal = await dealByCode({ base44, code: normalizeCode(data.code) });
+    if (!deal) return { status: "not_found", deal: null, walk_ins: 0, cap: 0 };
+
+    return {
+      status: deal.status === "Active" ? "ok" : "inactive",
+      deal: publicDeal(deal),
+      walk_ins: await walkInCount(base44, deal.id),
+      cap: publicDeal(deal).cap,
+    };
+  });
+
+// Public: a staff member or the customer confirms the walk-in. The app decides the cap, not the page.
+export const redeemWalkIn = createServerFn({ method: "POST" })
+  .validator(z.object({ code: z.string().trim().min(1).max(32) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const deal = await dealByCode({ base44, code: normalizeCode(data.code) });
+    if (!deal) return { status: "not_found", deal: null, walk_ins: 0, cap: 0 };
+
+    const info = publicDeal(deal);
+    const walk_ins = await walkInCount(base44, deal.id);
+
+    if (deal.status !== "Active") return { status: "inactive", deal: info, walk_ins, cap: info.cap };
+    if (walk_ins >= info.cap) return { status: "cap_reached", deal: info, walk_ins, cap: info.cap };
+
+    await base44.asServiceRole.entities.WalkIn.create({
+      deal_id: deal.id,
+      promo_code: info.promo_code,
+      business: info.business_name,
+      business_user_id: deal.created_by_id || "",
+      creator: info.publisher,
+      creator_user_id: deal.publisher_owner_id || "",
+      amount: info.final_price,
+    });
+
+    return { status: "ok", deal: info, walk_ins: walk_ins + 1, cap: info.cap };
+  });
+
+// The shared ledger: both sides of one deal read the same rows.
+export const dealLedger = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .validator(z.object({ deal_id: z.string().min(1).max(64) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const deal = await base44.asServiceRole.entities.Deal.get(data.deal_id);
+
+    const allowed =
+      deal.created_by_id === context.user.id ||
+      deal.publisher_owner_id === context.user.id ||
+      context.user.role === "admin";
+    if (!allowed) throw Object.assign(new Error("That ledger isn't yours."), { status: 403 });
+
+    const page = await base44.entities.WalkIn.filter(
+      { deal_id: deal.id },
+      { sort: "-created_date", limit: 500 },
+    );
+
+    return { deal: publicDeal(deal), walk_ins: page.items ?? page };
+  });

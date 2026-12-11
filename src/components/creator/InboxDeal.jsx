@@ -2,6 +2,8 @@ import { useState } from "react";
 import MessageThread from "@/components/walkin/MessageThread";
 import DealTerms from "@/components/walkin/DealTerms";
 import DealApproval from "@/components/walkin/DealApproval";
+import PromoCodeCard from "@/components/walkin/PromoCodeCard";
+import WalkInLedger from "@/components/walkin/WalkInLedger";
 import { STATUS_TONE, price, shortDate } from "@/lib/format";
 
 export default function InboxDeal({ deal, publisherName }) {
@@ -39,10 +41,11 @@ export default function InboxDeal({ deal, publisherName }) {
       <footer className="border-t border-border/60 bg-secondary/30 px-6 py-5">
         {agreed ? <DealTerms deal={current} /> : null}
         <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">{current.reason}</p>
-        {current.status === "Active" && current.promo_code ? (
-          <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground">
-            {current.promo_code}
-          </p>
+        {current.status === "Active" ? (
+          <>
+            <PromoCodeCard deal={current} />
+            <WalkInLedger deal={current} />
+          </>
         ) : null}
 
         {current.status === "Waiting for approval" ? (

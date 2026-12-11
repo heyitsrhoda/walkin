@@ -5,6 +5,7 @@ import MessageThread from "@/components/walkin/MessageThread";
 import LiveNegotiation from "@/components/walkin/LiveNegotiation";
 import DealTerms from "@/components/walkin/DealTerms";
 import DealApproval from "@/components/walkin/DealApproval";
+import WalkInLedger from "@/components/walkin/WalkInLedger";
 import { STATUS_TONE, compact, price, typeLabel } from "@/lib/format";
 
 export default function DealCard({ deal, runId, budget, onLiveDeal }) {
@@ -77,6 +78,8 @@ export default function DealCard({ deal, runId, budget, onLiveDeal }) {
             className="mt-4 border-t border-border/60 pt-4"
           />
         ) : null}
+
+        {current.status === "Active" ? <WalkInLedger deal={current} /> : null}
       </footer>
 
       {playing ? (
