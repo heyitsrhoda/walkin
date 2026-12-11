@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { QrCode as QrIcon } from "lucide-react";
 import {
   Dialog,
@@ -7,17 +7,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import QrCode from "@/components/walkin/QrCode";
+import { redeemLink } from "@/lib/links";
 
 // A small QR button on the card that opens the full, scannable code.
 export default function QrZoom({ code, businessName }) {
   const [open, setOpen] = useState(false);
-  const [origin, setOrigin] = useState("");
-
-  useEffect(() => {
-    setOrigin(window.location.origin);
-  }, []);
-
-  const link = origin && code ? `${origin}/redeem/${code}` : "";
+  const link = redeemLink(code);
 
   return (
     <>
