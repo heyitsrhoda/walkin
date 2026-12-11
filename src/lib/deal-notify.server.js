@@ -66,7 +66,8 @@ export async function notifyPendingDeals({ base44, deals, businessUserId }) {
     pending.map(async (deal) => {
       const targets = [
         { userId: deal.created_by_id || businessUserId, side: "business" },
-        { userId: deal.publisher_owner_id, side: "creator" },
+        // A demo publisher has no real creator: no notification and no approval email.
+        { userId: deal.creator_auto_approved ? null : deal.publisher_owner_id, side: "creator" },
       ].filter((target) => Boolean(target.userId));
 
       await Promise.all(

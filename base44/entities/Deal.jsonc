@@ -92,7 +92,11 @@
     },
     "creator_approved": {
       "type": "boolean",
-      "description": "Set when the creator approves or declines"
+      "description": "Set when the creator approves or declines; true from the start for a demo publisher"
+    },
+    "creator_auto_approved": {
+      "type": "boolean",
+      "description": "True when the publisher is a seeded demo profile, so the creator side needs no approval and gets no email"
     },
     "reason": {
       "type": "string",

@@ -42,13 +42,18 @@ async function negotiateOne({ base44, publisher, request, run_id }) {
 
   const result = normalizeDeal({ raw, publisher, request });
 
+  // A seeded demo profile has no real creator behind it: nobody to email, nothing to approve.
+  const demo = !publisher.creator_signup;
+
   const deal = await base44.entities.Deal.create({
     run_id,
     run_budget: request.budget,
     business_name: request.business_name,
     publisher: publisher.name,
     publisher_id: publisher.id,
-    publisher_owner_id: publisher.created_by_id || null,
+    publisher_owner_id: demo ? null : publisher.created_by_id || null,
+    creator_auto_approved: demo,
+    creator_approved: demo,
     messages: result.messages,
     content_fee: result.content_fee,
     final_price: result.final_price,
@@ -193,7 +198,8 @@ export const liveTurn = createServerFn({ method: "POST" })
       business_name: "Golden Hour Coffee",
       publisher: publisher.name,
       publisher_id: publisher.id,
-      publisher_owner_id: publisher.created_by_id || null,
+      publisher_owner_id: publisher.creator_signup ? publisher.created_by_id || null : null,
+      creator_auto_approved: !publisher.creator_signup,
       messages: thread,
       content_fee: contentFee,
       final_price: price,
