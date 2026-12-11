@@ -19,6 +19,20 @@ export const Route = createRootRoute({
         content:
           "WalkIn is an AI media buyer for neighborhood businesses. It negotiates with local newsletters, podcasts and creators and pays per customer who walks in.",
       },
+      {
+        property: "og:image",
+        content:
+          "https://media.base44.com/images/public/6b1c0a4c6ad2a9348acc5549/7d7b6b340d14b48a130a0e95f18034e7_logo.png",
+      },
+      {
+        name: "twitter:card",
+        content: "summary_large_image",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://media.base44.com/images/public/6b1c0a4c6ad2a9348acc5549/7d7b6b340d14b48a130a0e95f18034e7_logo.png",
+      },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: logoDataUri("dark") },
